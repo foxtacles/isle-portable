@@ -207,10 +207,12 @@ Direct3DRMRenderer* Direct3DRMSDL3GPURenderer::Create(DWORD width, DWORD height)
 		return nullptr;
 	}
 
+	SDL_Log("HDR test: SDL GPU driver %s", SDL_GetGPUDeviceDriver(device.ptr));
 	if (!SDL_ClaimWindowForGPUDevice(device.ptr, DDWindow)) {
 		SDL_LogError(LOG_CATEGORY_MINIWIN, "SDL_ClaimWindowForGPUDevice: %s", SDL_GetError());
 		return nullptr;
 	}
+	SDL_Log("HDR test: SDL_ClaimWindowForGPUDevice OK");
 
 	ScopedPipeline opaquePipeline{device.ptr, InitializeGraphicsPipeline(device.ptr, DDWindow, true, true)};
 	if (!opaquePipeline.ptr) {

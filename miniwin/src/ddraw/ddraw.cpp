@@ -222,6 +222,7 @@ void EnumDevice(
 	GUID deviceGuid
 )
 {
+	SDL_Log("HDR test: enumerated \"%s\"", name);
 	char* deviceNameDup = SDL_strdup(name);
 	char* deviceDescDup = SDL_strdup("Miniwin driver");
 	cb(&deviceGuid, deviceNameDup, deviceDescDup, halDesc, helDesc, ctx);

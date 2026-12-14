@@ -1,4 +1,5 @@
 #include "d3drmrenderer.h"
+#include "ddraw_impl.h"
 #ifdef USE_OPENGL1
 #include "d3drmrenderer_opengl1.h"
 #endif
@@ -77,11 +78,24 @@ SDL_Rect Direct3DRMRenderer::ToWindowRect(const SDL_Rect& rect) const
 	return {x0, y0, x1 - x0, y1 - y0};
 }
 
+static const char* HdrTestMode()
+{
+	const char* mode = SDL_getenv("ISLE_HDR_TEST");
+	return mode ? mode : "";
+}
+
+static bool HdrTestIs(const char* mode)
+{
+	return SDL_strcmp(HdrTestMode(), mode) == 0;
+}
+
 void Miniwin_SetupWindowCreateProperties(SDL_PropertiesID props)
 {
 #if (defined(USE_OPENGL1) || defined(USE_OPENGLES2) || defined(USE_OPENGLES3)) && !defined(__3DS__) &&                 \
 	!defined(WINDOWS_STORE) && !defined(__vita__) && !defined(__DJGPP__)
-	SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_OPENGL_BOOLEAN, true);
+	SDL_Log("HDR test: ISLE_HDR_TEST=\"%s\"", HdrTestMode());
+	SDL_Log("HDR test: game window OpenGL flag %s", HdrTestIs("nogl") ? "OFF" : "ON");
+	SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_OPENGL_BOOLEAN, !HdrTestIs("nogl"));
 	SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
 	SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
 #endif
@@ -161,9 +175,23 @@ Direct3DRMRenderer* CreateDirect3DRMRenderer(
 
 void Direct3DRMRenderer_EnumDevices(const IDirect3DMiniwin* d3d, LPD3DENUMDEVICESCALLBACK cb, void* ctx)
 {
+	SDL_Window* gameWindow = DDWindow;
+	bool glElsewhere = HdrTestIs("gl") || HdrTestIs("all") || HdrTestIs("nogl");
+	bool d3d9Elsewhere = HdrTestIs("d3d9") || HdrTestIs("all") || HdrTestIs("nogl");
+	SDL_Window* probeWindow = nullptr;
+	if (glElsewhere || d3d9Elsewhere) {
+		probeWindow = SDL_CreateWindow("HDR test probe", 640, 480, SDL_WINDOW_HIDDEN | SDL_WINDOW_OPENGL);
+		SDL_Log("HDR test: hidden probe window %s", probeWindow ? "created" : SDL_GetError());
+	}
+	SDL_Window* glWindow = glElsewhere ? probeWindow : gameWindow;
+	SDL_Window* d3d9Window = d3d9Elsewhere ? probeWindow : gameWindow;
+	SDL_Log("HDR test: GL probes on %s window", glWindow == gameWindow ? "GAME" : "HIDDEN");
+	SDL_Log("HDR test: D3D9 probe on %s window", d3d9Window == gameWindow ? "GAME" : "HIDDEN");
+
 #ifdef USE_SDL_GPU
 	Direct3DRMSDL3GPU_EnumDevice(cb, ctx);
 #endif
+	DDWindow = glWindow;
 #ifdef USE_OPENGLES3
 	OpenGLES3Renderer_EnumDevice(d3d, cb, ctx);
 #endif
@@ -173,12 +201,19 @@ void Direct3DRMRenderer_EnumDevices(const IDirect3DMiniwin* d3d, LPD3DENUMDEVICE
 #ifdef USE_OPENGL1
 	OpenGL1Renderer_EnumDevice(d3d, cb, ctx);
 #endif
+	DDWindow = gameWindow;
 #ifdef USE_CITRO3D
 	Citro3DRenderer_EnumDevice(cb, ctx);
 #endif
+	DDWindow = d3d9Window;
 #ifdef USE_DIRECTX9
 	DirectX9Renderer_EnumDevice(cb, ctx);
 #endif
+	DDWindow = gameWindow;
+	if (probeWindow) {
+		SDL_DestroyWindow(probeWindow);
+		SDL_Log("HDR test: hidden probe window destroyed");
+	}
 #ifdef USE_PALETTE_SW_RENDER
 	Direct3DRMPaletteSW_EnumDevice(cb, ctx);
 #endif
