@@ -300,10 +300,9 @@ MxResult IsleApp::SetupWindow()
 
 	srand(time(NULL));
 
-	// [library:window] Use original game cursors in the resources instead?
-	m_cursorCurrent = m_cursorArrow = SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_DEFAULT);
-	m_cursorBusy = SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_WAIT);
-	m_cursorNo = SDL_CreateSystemCursor(SDL_SYSTEM_CURSOR_NOT_ALLOWED);
+	m_cursorCurrent = m_cursorArrow = CreateGameCursor(&arrow_cursor, 1, 1, SDL_SYSTEM_CURSOR_DEFAULT);
+	m_cursorBusy = CreateGameCursor(&busy_cursor, 16, 16, SDL_SYSTEM_CURSOR_WAIT);
+	m_cursorNo = CreateGameCursor(&no_cursor, 16, 16, SDL_SYSTEM_CURSOR_NOT_ALLOWED);
 	SDL_SetCursor(m_cursorCurrent);
 	m_cursorCurrentBitmap = m_cursorArrowBitmap = &arrow_cursor;
 	m_cursorBusyBitmap = &busy_cursor;
@@ -572,4 +571,51 @@ void IsleApp::SetupCursor(WPARAM wParam)
 			SDL_HideCursor();
 		}
 	}
+}
+
+SDL_Cursor* IsleApp::CreateGameCursor(
+	const CursorBitmap* p_bitmap,
+	int p_hotX,
+	int p_hotY,
+	SDL_SystemCursor p_systemCursor
+)
+{
+	SDL_Cursor* systemCursor = SDL_CreateSystemCursor(p_systemCursor);
+	if (!systemCursor) {
+		return NULL;
+	}
+
+	SDL_Surface* surface = SDL_CreateSurface(p_bitmap->width, p_bitmap->height, SDL_PIXELFORMAT_ARGB8888);
+	if (!surface) {
+		return systemCursor;
+	}
+
+	for (int y = 0; y < p_bitmap->height; y++) {
+		Uint32* row = (Uint32*) ((Uint8*) surface->pixels + y * surface->pitch);
+
+		for (int x = 0; x < p_bitmap->width; x++) {
+			int bit = y * p_bitmap->width + x;
+			Uint8 mask = 0x80 >> (bit % 8);
+
+			if (p_bitmap->mask[bit / 8] & mask) {
+				row[x] = (p_bitmap->data[bit / 8] & mask) ? 0xff000000 : 0xffffffff;
+			}
+		}
+	}
+
+	SDL_Surface* scaled = SDL_ScaleSurface(surface, surface->w * 2, surface->h * 2, SDL_SCALEMODE_NEAREST);
+	if (scaled) {
+		SDL_AddSurfaceAlternateImage(surface, scaled);
+		SDL_DestroySurface(scaled);
+	}
+
+	SDL_Cursor* cursor = SDL_CreateColorCursor(surface, p_hotX, p_hotY);
+	SDL_DestroySurface(surface);
+
+	if (!cursor) {
+		return systemCursor;
+	}
+
+	SDL_DestroyCursor(systemCursor);
+	return cursor;
 }
