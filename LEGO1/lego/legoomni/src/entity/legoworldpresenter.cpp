@@ -34,7 +34,6 @@
 #else
 #include <io.h>
 #endif
-#include <stdio.h>
 
 DECOMP_SIZE_ASSERT(LegoWorldPresenter, 0x54)
 
