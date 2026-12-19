@@ -2,6 +2,7 @@
 #include "miniwin.h"
 
 #include <SDL3/SDL.h>
+#include <algorithm>
 #include <cmath>
 #include <new>
 
@@ -12,6 +13,11 @@ const ma_uint32 g_noSeek = 0xffffffff;
 const ma_uint32 g_stateRunning = 1;
 const Uint32 g_pumpIntervalMs = 10;
 const ma_uint32 g_pumpChunkFrames = 1024;
+
+bool IsEqualGuid(const GUID& p_a, const GUID& p_b)
+{
+	return SDL_memcmp(&p_a, &p_b, sizeof(GUID)) == 0;
+}
 
 float VolumeToLinear(LONG p_volume)
 {
@@ -30,6 +36,13 @@ float FrequencyToPitch(DWORD p_frequency, DWORD p_sampleRate)
 {
 	return ((float) p_frequency + 0.0005f * g_sampleRate) / (float) p_sampleRate;
 }
+
+void Set3(float* p_out, float p_x, float p_y, float p_z)
+{
+	p_out[0] = p_x;
+	p_out[1] = p_y;
+	p_out[2] = p_z;
+}
 } // namespace
 
 HRESULT DirectSoundCreate(LPGUID pcGuidDevice, LPDIRECTSOUND* ppDS, LPUNKNOWN pUnkOuter)
@@ -45,9 +58,17 @@ HRESULT DirectSoundCreate(LPGUID pcGuidDevice, LPDIRECTSOUND* ppDS, LPUNKNOWN pU
 // --- DirectSoundImpl ---
 
 DirectSoundImpl::DirectSoundImpl()
-	: m_engineInit(false), m_channels(2), m_stream(NULL), m_pumpTimer(0), m_pumpTicks(0), m_pumpRemainder(0)
+	: m_listenerDirty(false), m_engineInit(false), m_channels(2), m_speedOfSound(343.3f), m_3d(false), m_stream(NULL),
+	  m_pumpTimer(0), m_pumpTicks(0), m_pumpRemainder(0)
 {
 	m_mutex = SDL_CreateMutex();
+
+	SDL_zero(m_listener);
+	Set3(m_listener.front, 0.0f, 0.0f, 1.0f);
+	Set3(m_listener.top, 0.0f, 1.0f, 0.0f);
+	m_listener.distanceFactor = 1.0f;
+	m_listener.rolloffFactor = 1.0f;
+	m_listenerDeferred = m_listener;
 }
 
 DirectSoundImpl::~DirectSoundImpl()
@@ -80,6 +101,12 @@ HRESULT DirectSoundImpl::CreateSoundBuffer(
 	*ppDSBuffer = NULL;
 
 	if (pcDSBufferDesc->dwFlags & DSBCAPS_PRIMARYBUFFER) {
+		SDL_LockMutex(m_mutex);
+		if (pcDSBufferDesc->dwFlags & DSBCAPS_CTRL3D) {
+			m_3d = true;
+		}
+		SDL_UnlockMutex(m_mutex);
+
 		*ppDSBuffer = new DirectSoundPrimaryBufferImpl(this, pcDSBufferDesc->dwFlags);
 		return DS_OK;
 	}
@@ -107,6 +134,7 @@ HRESULT DirectSoundImpl::GetCaps(LPDSCAPS pDSCaps)
 	pDSCaps->dwMinSecondarySampleRate = 100;
 	pDSCaps->dwMaxSecondarySampleRate = 100000;
 	pDSCaps->dwPrimaryBuffers = 1;
+	pDSCaps->dwMaxHw3DAllBuffers = 0;
 	return DS_OK;
 }
 
@@ -132,6 +160,8 @@ ma_engine* DirectSoundImpl::GetEngine()
 	}
 
 	m_engineInit = true;
+	m_speedOfSound = ma_spatializer_listener_get_speed_of_sound(&m_engine.listeners[0]);
+	ApplyListener();
 
 	SDL_AudioSpec spec;
 	SDL_zero(spec);
@@ -161,6 +191,52 @@ void DirectSoundImpl::SetChannels(ma_uint32 channels)
 {
 	if (!m_engineInit && (channels == 1 || channels == 2)) {
 		m_channels = channels;
+	}
+}
+
+void DirectSoundImpl::Register(DirectSoundBufferImpl* buffer)
+{
+	m_buffers.push_back(buffer);
+}
+
+void DirectSoundImpl::Unregister(DirectSoundBufferImpl* buffer)
+{
+	m_buffers.erase(std::remove(m_buffers.begin(), m_buffers.end(), buffer), m_buffers.end());
+}
+
+void DirectSoundImpl::Commit()
+{
+	m_listener = m_listenerDeferred;
+	m_listenerDirty = false;
+
+	for (DirectSoundBufferImpl* buffer : m_buffers) {
+		if (buffer->m_3dDirty) {
+			buffer->m_3d = buffer->m_3dDeferred;
+			buffer->m_3dDirty = false;
+			buffer->Apply3D();
+		}
+	}
+
+	if (GetEngine()) {
+		ApplyListener();
+	}
+}
+
+void DirectSoundImpl::ApplyListener()
+{
+	const DS3DListenerParams& l = m_listener;
+
+	ma_engine_listener_set_position(&m_engine, 0, l.position[0], l.position[1], -l.position[2]);
+	ma_engine_listener_set_direction(&m_engine, 0, l.front[0], l.front[1], -l.front[2]);
+	ma_engine_listener_set_world_up(&m_engine, 0, l.top[0], l.top[1], -l.top[2]);
+	ma_engine_listener_set_velocity(&m_engine, 0, l.velocity[0], l.velocity[1], -l.velocity[2]);
+
+	if (l.distanceFactor > 0.0f) {
+		ma_spatializer_listener_set_speed_of_sound(&m_engine.listeners[0], m_speedOfSound / l.distanceFactor);
+	}
+
+	for (DirectSoundBufferImpl* buffer : m_buffers) {
+		buffer->SetRolloff(l.rolloffFactor);
 	}
 }
 
@@ -229,6 +305,12 @@ HRESULT DirectSoundPrimaryBufferImpl::QueryInterface(const GUID& riid, void** pp
 	}
 
 	*ppvObject = NULL;
+
+	if (IsEqualGuid(riid, IID_IDirectSound3DListener) && (m_flags & DSBCAPS_CTRL3D)) {
+		*ppvObject = static_cast<IDirectSound3DListener*>(new DirectSound3DListenerImpl(m_ds, this));
+		return DS_OK;
+	}
+
 	return DSERR_NOINTERFACE;
 }
 
@@ -330,9 +412,9 @@ const ma_data_source_vtable DirectSoundBufferImpl::g_vtable = {
 };
 
 DirectSoundBufferImpl::DirectSoundBufferImpl(DirectSoundImpl* ds, DWORD flags)
-	: m_ds(ds), m_flags(flags), m_data(NULL), m_size(0), m_bytesPerFrame(0), m_frameCount(0), m_halfFrames(0),
-	  m_outChannels(0), m_sourceInit(false), m_soundInit(false), m_frequency(0), m_cursor(0), m_seek(g_noSeek),
-	  m_looping(false), m_state(0), m_ring(false), m_firstHalfWritten(false)
+	: m_3dDirty(false), m_ds(ds), m_flags(flags), m_spatialized(false), m_data(NULL), m_size(0), m_bytesPerFrame(0),
+	  m_frameCount(0), m_halfFrames(0), m_outChannels(0), m_sourceInit(false), m_soundInit(false), m_frequency(0),
+	  m_cursor(0), m_seek(g_noSeek), m_looping(false), m_state(0), m_ring(false), m_firstHalfWritten(false)
 {
 	m_ds->AddRef();
 
@@ -342,10 +424,22 @@ DirectSoundBufferImpl::DirectSoundBufferImpl(DirectSoundImpl* ds, DWORD flags)
 
 	m_fresh[0].store(false);
 	m_fresh[1].store(false);
+
+	SDL_zero(m_3d);
+	m_3d.minDistance = 1.0f;
+	m_3d.maxDistance = 1000000000.0f;
+	m_3d.mode = DS3DMODE_NORMAL;
+	m_3dDeferred = m_3d;
 }
 
 DirectSoundBufferImpl::~DirectSoundBufferImpl()
 {
+	if (m_spatialized) {
+		SDL_LockMutex(m_ds->m_mutex);
+		m_ds->Unregister(this);
+		SDL_UnlockMutex(m_ds->m_mutex);
+	}
+
 	if (m_soundInit) {
 		ma_sound_uninit(&m_sound);
 	}
@@ -393,6 +487,7 @@ HRESULT DirectSoundBufferImpl::Init(LPCDSBUFFERDESC desc)
 	HRESULT result = DSERR_GENERIC;
 	ma_engine* engine = m_ds->GetEngine();
 	if (engine) {
+		m_spatialized = (m_flags & DSBCAPS_CTRL3D) && m_ds->Is3D();
 		m_outChannels = format->nChannels;
 
 		ma_data_source_config config = ma_data_source_config_init();
@@ -401,12 +496,23 @@ HRESULT DirectSoundBufferImpl::Init(LPCDSBUFFERDESC desc)
 		if (ma_data_source_init(&config, &m_source.m_base) == MA_SUCCESS) {
 			m_sourceInit = true;
 
-			if (ma_sound_init_from_data_source(engine, &m_source, MA_SOUND_FLAG_NO_SPATIALIZATION, NULL, &m_sound) ==
-				MA_SUCCESS) {
+			if (ma_sound_init_from_data_source(
+					engine,
+					&m_source,
+					m_spatialized ? 0 : MA_SOUND_FLAG_NO_SPATIALIZATION,
+					NULL,
+					&m_sound
+				) == MA_SUCCESS) {
 				m_soundInit = true;
 				result = DS_OK;
 
 				ma_sound_set_pitch(&m_sound, FrequencyToPitch(m_frequency, m_format.nSamplesPerSec));
+
+				if (m_spatialized) {
+					m_ds->Register(this);
+					SetRolloff(m_ds->m_listener.rolloffFactor);
+					Apply3D();
+				}
 			}
 		}
 	}
@@ -422,6 +528,12 @@ HRESULT DirectSoundBufferImpl::QueryInterface(const GUID& riid, void** ppvObject
 	}
 
 	*ppvObject = NULL;
+
+	if (IsEqualGuid(riid, IID_IDirectSound3DBuffer) && (m_flags & DSBCAPS_CTRL3D)) {
+		*ppvObject = static_cast<IDirectSound3DBuffer*>(new DirectSound3DBufferImpl(m_ds, this));
+		return DS_OK;
+	}
+
 	return DSERR_NOINTERFACE;
 }
 
@@ -629,6 +741,27 @@ HRESULT DirectSoundBufferImpl::Restore()
 	return DS_OK;
 }
 
+void DirectSoundBufferImpl::SetRolloff(float rolloff)
+{
+	ma_sound_set_rolloff(&m_sound, rolloff);
+}
+
+void DirectSoundBufferImpl::Apply3D()
+{
+	if (!m_soundInit || !m_spatialized) {
+		return;
+	}
+
+	ma_sound_set_position(&m_sound, m_3d.position[0], m_3d.position[1], -m_3d.position[2]);
+	ma_sound_set_min_distance(&m_sound, m_3d.minDistance);
+	ma_sound_set_max_distance(&m_sound, m_3d.maxDistance);
+	ma_sound_set_positioning(
+		&m_sound,
+		m_3d.mode == DS3DMODE_HEADRELATIVE ? ma_positioning_relative : ma_positioning_absolute
+	);
+	ma_sound_set_spatialization_enabled(&m_sound, m_3d.mode != DS3DMODE_DISABLE);
+}
+
 ma_result DirectSoundBufferImpl::OnRead(
 	ma_data_source* pDataSource,
 	void* pFramesOut,
@@ -780,4 +913,171 @@ void DirectSoundBufferImpl::ConvertFrames(float* out, ma_uint32 position, ma_uin
 			*out++ = samples[c];
 		}
 	}
+}
+
+// --- DirectSound3DBufferImpl ---
+
+DirectSound3DBufferImpl::DirectSound3DBufferImpl(DirectSoundImpl* ds, DirectSoundBufferImpl* buffer)
+	: m_ds(ds), m_buffer(buffer)
+{
+	m_buffer->AddRef();
+}
+
+DirectSound3DBufferImpl::~DirectSound3DBufferImpl()
+{
+	m_buffer->Release();
+}
+
+void DirectSound3DBufferImpl::Commit(DWORD dwApply)
+{
+	if (dwApply == DS3D_IMMEDIATE) {
+		m_buffer->m_3d = m_buffer->m_3dDeferred;
+		m_buffer->m_3dDirty = false;
+		m_buffer->Apply3D();
+	}
+	else {
+		m_buffer->m_3dDirty = true;
+	}
+}
+
+HRESULT DirectSound3DBufferImpl::GetMode(LPDWORD pdwMode)
+{
+	if (!pdwMode) {
+		return DSERR_INVALIDPARAM;
+	}
+
+	SDL_LockMutex(m_ds->m_mutex);
+	*pdwMode = m_buffer->m_3dDeferred.mode;
+	SDL_UnlockMutex(m_ds->m_mutex);
+	return DS_OK;
+}
+
+HRESULT DirectSound3DBufferImpl::SetConeOutsideVolume(LONG lConeOutsideVolume, DWORD dwApply)
+{
+	SDL_LockMutex(m_ds->m_mutex);
+	m_buffer->m_3dDeferred.coneOutsideVolume = lConeOutsideVolume;
+	Commit(dwApply);
+	SDL_UnlockMutex(m_ds->m_mutex);
+	return DS_OK;
+}
+
+HRESULT DirectSound3DBufferImpl::SetMaxDistance(D3DVALUE flMaxDistance, DWORD dwApply)
+{
+	SDL_LockMutex(m_ds->m_mutex);
+	m_buffer->m_3dDeferred.maxDistance = flMaxDistance;
+	Commit(dwApply);
+	SDL_UnlockMutex(m_ds->m_mutex);
+	return DS_OK;
+}
+
+HRESULT DirectSound3DBufferImpl::SetMinDistance(D3DVALUE flMinDistance, DWORD dwApply)
+{
+	SDL_LockMutex(m_ds->m_mutex);
+	m_buffer->m_3dDeferred.minDistance = flMinDistance;
+	Commit(dwApply);
+	SDL_UnlockMutex(m_ds->m_mutex);
+	return DS_OK;
+}
+
+HRESULT DirectSound3DBufferImpl::SetMode(DWORD dwMode, DWORD dwApply)
+{
+	SDL_LockMutex(m_ds->m_mutex);
+	m_buffer->m_3dDeferred.mode = dwMode;
+	Commit(dwApply);
+	SDL_UnlockMutex(m_ds->m_mutex);
+	return DS_OK;
+}
+
+HRESULT DirectSound3DBufferImpl::SetPosition(D3DVALUE x, D3DVALUE y, D3DVALUE z, DWORD dwApply)
+{
+	SDL_LockMutex(m_ds->m_mutex);
+	Set3(m_buffer->m_3dDeferred.position, x, y, z);
+	Commit(dwApply);
+	SDL_UnlockMutex(m_ds->m_mutex);
+	return DS_OK;
+}
+
+// --- DirectSound3DListenerImpl ---
+
+DirectSound3DListenerImpl::DirectSound3DListenerImpl(DirectSoundImpl* ds, IDirectSoundBuffer* primary)
+	: m_ds(ds), m_primary(primary)
+{
+	m_primary->AddRef();
+}
+
+DirectSound3DListenerImpl::~DirectSound3DListenerImpl()
+{
+	m_primary->Release();
+}
+
+void DirectSound3DListenerImpl::Commit(DWORD dwApply)
+{
+	if (dwApply == DS3D_IMMEDIATE) {
+		m_ds->Commit();
+	}
+	else {
+		m_ds->m_listenerDirty = true;
+	}
+}
+
+HRESULT DirectSound3DListenerImpl::SetDistanceFactor(D3DVALUE flDistanceFactor, DWORD dwApply)
+{
+	SDL_LockMutex(m_ds->m_mutex);
+	m_ds->m_listenerDeferred.distanceFactor = flDistanceFactor;
+	Commit(dwApply);
+	SDL_UnlockMutex(m_ds->m_mutex);
+	return DS_OK;
+}
+
+HRESULT DirectSound3DListenerImpl::SetOrientation(
+	D3DVALUE xFront,
+	D3DVALUE yFront,
+	D3DVALUE zFront,
+	D3DVALUE xTop,
+	D3DVALUE yTop,
+	D3DVALUE zTop,
+	DWORD dwApply
+)
+{
+	SDL_LockMutex(m_ds->m_mutex);
+	Set3(m_ds->m_listenerDeferred.front, xFront, yFront, zFront);
+	Set3(m_ds->m_listenerDeferred.top, xTop, yTop, zTop);
+	Commit(dwApply);
+	SDL_UnlockMutex(m_ds->m_mutex);
+	return DS_OK;
+}
+
+HRESULT DirectSound3DListenerImpl::SetPosition(D3DVALUE x, D3DVALUE y, D3DVALUE z, DWORD dwApply)
+{
+	SDL_LockMutex(m_ds->m_mutex);
+	Set3(m_ds->m_listenerDeferred.position, x, y, z);
+	Commit(dwApply);
+	SDL_UnlockMutex(m_ds->m_mutex);
+	return DS_OK;
+}
+
+HRESULT DirectSound3DListenerImpl::SetRolloffFactor(D3DVALUE flRolloffFactor, DWORD dwApply)
+{
+	SDL_LockMutex(m_ds->m_mutex);
+	m_ds->m_listenerDeferred.rolloffFactor = flRolloffFactor;
+	Commit(dwApply);
+	SDL_UnlockMutex(m_ds->m_mutex);
+	return DS_OK;
+}
+
+HRESULT DirectSound3DListenerImpl::SetVelocity(D3DVALUE x, D3DVALUE y, D3DVALUE z, DWORD dwApply)
+{
+	SDL_LockMutex(m_ds->m_mutex);
+	Set3(m_ds->m_listenerDeferred.velocity, x, y, z);
+	Commit(dwApply);
+	SDL_UnlockMutex(m_ds->m_mutex);
+	return DS_OK;
+}
+
+HRESULT DirectSound3DListenerImpl::CommitDeferredSettings()
+{
+	SDL_LockMutex(m_ds->m_mutex);
+	m_ds->Commit();
+	SDL_UnlockMutex(m_ds->m_mutex);
+	return DS_OK;
 }
