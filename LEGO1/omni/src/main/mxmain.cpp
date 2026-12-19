@@ -6,6 +6,7 @@
 #include "mxdsmultiaction.h"
 #include "mxeventmanager.h"
 #include "mxmisc.h"
+#include "mxmusicmanager.h"
 #include "mxnotificationmanager.h"
 #include "mxobjectfactory.h"
 #include "mxomnicreateparam.h"
@@ -75,6 +76,7 @@ void MxOmni::Init()
 	m_notificationManager = NULL;
 	m_videoManager = NULL;
 	m_soundManager = NULL;
+	m_musicManager = NULL;
 	m_eventManager = NULL;
 	m_timer = NULL;
 	m_streamer = NULL;
@@ -161,6 +163,15 @@ MxResult MxOmni::Create(MxOmniCreateParam& p_param)
 		}
 	}
 
+	if (p_param.CreateFlags().CreateMusicManager()) {
+		if ((m_musicManager = new MxMusicManager())) {
+			if (m_musicManager->Create(50, 0) != SUCCESS) {
+				delete m_musicManager;
+				m_musicManager = NULL;
+			}
+		}
+	}
+
 	if (p_param.CreateFlags().CreateEventManager()) {
 		if ((m_eventManager = new MxEventManager())) {
 			if (m_eventManager->Create(50, 0) != SUCCESS) {
@@ -171,10 +182,9 @@ MxResult MxOmni::Create(MxOmniCreateParam& p_param)
 	}
 
 	{
-		Uint32 event = SDL_RegisterEvents(3);
-		g_legoSdlEvents.m_windowsMessage = event + 0;
-		g_legoSdlEvents.m_presenterProgress = event + 1;
-		g_legoSdlEvents.m_gameEvent = event + 2;
+		Uint32 event = SDL_RegisterEvents(2);
+		g_legoSdlEvents.m_presenterProgress = event + 0;
+		g_legoSdlEvents.m_gameEvent = event + 1;
 	}
 
 	result = SUCCESS;
@@ -208,6 +218,7 @@ void MxOmni::Destroy()
 
 	delete m_eventManager;
 	delete m_soundManager;
+	delete m_musicManager;
 	delete m_videoManager;
 	delete m_streamer;
 	delete m_timer;
@@ -452,6 +463,10 @@ static SDL_EnumerationResult SDLCALL CollectDirectoryEntries(void* p_userdata, c
 
 vector<MxString> MxOmni::GlobIsleFiles(const MxString& p_path)
 {
+#ifdef MINIWIN
+	Miniwin_SetPathMapper(MxString::MapPathToFilesystem);
+#endif
+
 	vector<MxString> result;
 	vector<MxString> entries;
 

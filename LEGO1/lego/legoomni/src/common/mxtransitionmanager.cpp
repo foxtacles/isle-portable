@@ -12,7 +12,10 @@
 #include "mxticklemanager.h"
 #include "mxvideopresenter.h"
 
-#include <SDL3/SDL_timer.h>
+#include <SDL3/SDL_stdinc.h>
+#ifndef MINIWIN
+#include <initguid.h>
+#endif
 #include <miniwin/miniwind3d.h>
 #include <vector>
 
@@ -64,12 +67,11 @@ MxResult MxTransitionManager::GetDDrawSurfaceFromVideoManager() // vtable+0x14
 // FUNCTION: BETA10 0x100ec402
 MxResult MxTransitionManager::Tickle()
 {
-	Uint64 time = m_animationSpeed + m_systemTime;
-	if (time > SDL_GetTicks()) {
+	if (m_animationSpeed + m_systemTime > timeGetTime()) {
 		return SUCCESS;
 	}
 
-	m_systemTime = SDL_GetTicks();
+	m_systemTime = timeGetTime();
 
 	switch (m_mode) {
 	case e_noAnimation:
@@ -125,7 +127,7 @@ MxResult MxTransitionManager::StartTransition(
 			action->SetFlags(action->GetFlags() | MxDSAction::c_bit10);
 		}
 
-		Uint64 time = SDL_GetTicks();
+		MxU32 time = timeGetTime();
 		m_systemTime = time;
 
 		m_animationSpeed = p_speed;
@@ -196,7 +198,7 @@ void MxTransitionManager::DissolveTransition()
 		// ...then shuffle the list (to ensure that we hit each column once)
 		MxU16* column = m_columnOrder;
 		for (i = 640; i > 0; i--) {
-			MxS32 swap = SDL_rand(640);
+			MxS32 swap = rand() % 640;
 			MxU16 t = *column;
 			*column = m_columnOrder[swap];
 			m_columnOrder[swap] = t;
@@ -205,7 +207,7 @@ void MxTransitionManager::DissolveTransition()
 
 		// For each scanline, pick a random X offset
 		for (i = 0; i < 480; i++) {
-			m_randomShift[i] = SDL_rand(640);
+			m_randomShift[i] = rand() % 640;
 		}
 	}
 
@@ -316,7 +318,7 @@ void MxTransitionManager::MosaicTransition()
 			}
 
 			for (i = 0; i < g_columns; i++) {
-				MxS32 swap = SDL_rand(g_columns);
+				MxS32 swap = rand() % g_columns;
 				MxU16 t = m_columnOrder[i];
 				m_columnOrder[i] = m_columnOrder[swap];
 				m_columnOrder[swap] = t;
@@ -324,7 +326,7 @@ void MxTransitionManager::MosaicTransition()
 
 			// The same is true here. We only need 48 rows.
 			for (i = 0; i < g_rows; i++) {
-				m_randomShift[i] = SDL_rand(g_columns);
+				m_randomShift[i] = rand() % g_columns;
 			}
 
 			DDSURFACEDESC srcDesc = {};
@@ -673,6 +675,7 @@ void MxTransitionManager::SetupCopyRect(LPDDSURFACEDESC p_ddsc)
 
 	// Setup display surface
 	if ((m_waitIndicator->GetAction()->GetFlags() & MxDSAction::c_bit5) != 0) {
+		MxBool und = FALSE;
 		VideoManager()->GetDisplaySurface()->VTable0x2c(
 			p_ddsc,
 			m_waitIndicator->GetBitmap(),
@@ -681,7 +684,8 @@ void MxTransitionManager::SetupCopyRect(LPDDSURFACEDESC p_ddsc)
 			m_waitIndicator->GetX(),
 			m_waitIndicator->GetY(),
 			m_waitIndicator->GetWidth(),
-			m_waitIndicator->GetHeight()
+			m_waitIndicator->GetHeight(),
+			und
 		);
 	}
 	else {

@@ -34,7 +34,6 @@ LegoAnimActorStruct::LegoAnimActorStruct(
 	m_worldSpeed = p_worldSpeed;
 	m_AnimTreePtr = p_AnimTreePtr;
 	m_numROIs = p_numROIs;
-	// Deep copy: source array's owner may outlive or rebuild it independently.
 	m_roiMap = new LegoROI*[p_numROIs + 1];
 	memcpy(m_roiMap, p_roiMap, (p_numROIs + 1) * sizeof(LegoROI*));
 	for (MxU32 i = 0; i <= p_numROIs; i++) {

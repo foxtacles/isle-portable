@@ -201,11 +201,11 @@ void CalculateViewFromAnimation(LegoAnimPresenter* p_presenter)
 
 		LegoAnimNodeData* data = (LegoAnimNodeData*) GetTreeNode(rootNode, i)->GetData();
 
-		if (!SDL_strncasecmp(data->GetName(), "CAM", strlen("CAM"))) {
+		if (!strnicmp(data->GetName(), "CAM", strlen("CAM"))) {
 			cameraData = data;
 			fov = atof(&data->GetName()[strlen(data->GetName()) - 2]);
 		}
-		else if (!SDL_strcasecmp(data->GetName(), "TARGET")) {
+		else if (!_strcmpi(data->GetName(), "TARGET")) {
 			targetData = data;
 		}
 	}
@@ -245,34 +245,34 @@ Extra::ActionType MatchActionString(const char* p_str)
 {
 	Extra::ActionType result = Extra::ActionType::e_unrecognized;
 
-	if (!SDL_strcasecmp("openram", p_str)) {
+	if (!_strcmpi("openram", p_str)) {
 		result = Extra::ActionType::e_openram;
 	}
-	else if (!SDL_strcasecmp("opendisk", p_str)) {
+	else if (!_strcmpi("opendisk", p_str)) {
 		result = Extra::ActionType::e_opendisk;
 	}
-	else if (!SDL_strcasecmp("close", p_str)) {
+	else if (!_strcmpi("close", p_str)) {
 		result = Extra::ActionType::e_close;
 	}
-	else if (!SDL_strcasecmp("start", p_str)) {
+	else if (!_strcmpi("start", p_str)) {
 		result = Extra::ActionType::e_start;
 	}
-	else if (!SDL_strcasecmp("stop", p_str)) {
+	else if (!_strcmpi("stop", p_str)) {
 		result = Extra::ActionType::e_stop;
 	}
-	else if (!SDL_strcasecmp("run", p_str)) {
+	else if (!_strcmpi("run", p_str)) {
 		result = Extra::ActionType::e_run;
 	}
-	else if (!SDL_strcasecmp("exit", p_str)) {
+	else if (!_strcmpi("exit", p_str)) {
 		result = Extra::ActionType::e_exit;
 	}
-	else if (!SDL_strcasecmp("enable", p_str)) {
+	else if (!_strcmpi("enable", p_str)) {
 		result = Extra::ActionType::e_enable;
 	}
-	else if (!SDL_strcasecmp("disable", p_str)) {
+	else if (!_strcmpi("disable", p_str)) {
 		result = Extra::ActionType::e_disable;
 	}
-	else if (!SDL_strcasecmp("notify", p_str)) {
+	else if (!_strcmpi("notify", p_str)) {
 		result = Extra::ActionType::e_notify;
 	}
 
@@ -677,11 +677,7 @@ void EnableAnimations(MxBool p_enable)
 // FUNCTION: LEGO1 0x1003ef40
 void SetAppCursor(Cursor p_cursor)
 {
-	SDL_Event event = {};
-	event.user.type = g_legoSdlEvents.m_windowsMessage;
-	event.user.code = WM_ISLE_SETCURSOR;
-	event.user.data1 = (void*) p_cursor;
-	SDL_PushEvent(&event);
+	PostMessage(MxOmni::GetInstance()->GetWindowHandle(), WM_ISLE_SETCURSOR, p_cursor, 0);
 }
 
 // FUNCTION: LEGO1 0x1003ef60
@@ -841,7 +837,7 @@ void WriteDefaultTexture(LegoStorage* p_storage, const char* p_name)
 				if (textureInfo->m_palette->GetEntries(0, 0, sizeOfArray(entries), entries) == DD_OK) {
 					MxS32 i;
 					for (i = 0; i < sizeOfArray(entries); i++) {
-						if (entries[i].peFlags != PC_NONE) {
+						if (entries[i].peFlags != 0) {
 							break;
 						}
 
@@ -850,12 +846,11 @@ void WriteDefaultTexture(LegoStorage* p_storage, const char* p_name)
 						paletteEntries[i].SetBlue(entries[i].peBlue);
 					}
 
-					image->SetPalette(SDL_CreatePalette(i));
+					image->SetCount(i);
 
 					if (i > 0) {
-						for (MxS32 j = 0; j < i; j++) {
-							image->SetPaletteEntry(j, paletteEntries[j]);
-						}
+						LegoPaletteEntry* palette = image->GetPalette();
+						memcpy(palette, paletteEntries, i * sizeof(LegoPaletteEntry));
 					}
 
 					LegoTexture texture;

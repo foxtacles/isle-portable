@@ -382,10 +382,6 @@ MxResult Act3Cop::SelectNextDestination()
 				Mx3DPointFloat localec(local88);
 				localec -= local2c;
 
-				// If the cop is already inside the donut's bounding sphere, the per-frame
-				// collision ray can never hit it (a ray starting inside a sphere misses in
-				// LegoROI::Intersect), so pathing to it softlocks the cop in a retarget
-				// loop on top of the donut. Eat it directly instead, like HitActor would.
 				float pickupRadius = proi->GetWorldBoundingSphere().Radius();
 				if (localec.LenSquared() <= pickupRadius * pickupRadius) {
 					a3->EatDonut(i);
@@ -431,7 +427,7 @@ MxResult Act3Cop::SelectNextDestination()
 	}
 
 	if (grec == NULL) {
-		MxS32 random = SDL_rand(sizeOfArray(g_copDest));
+		MxS32 random = rand() % (MxS32) sizeOfArray(g_copDest);
 		Vector3 localf8(g_copDest[random].m_position);
 		MxFloat local100;
 		Vector3 local108(g_copDest[random].m_direction);
@@ -832,8 +828,6 @@ MxResult Act3Brickster::SelectNextTarget()
 				Mx3DPointFloat localec(local88);
 				localec -= local28;
 
-				// Same softlock as Act3Cop with donuts: a pizza inside the brickster's
-				// collision sphere can never be hit by his movement ray. Eat it directly.
 				float pickupRadius = proi->GetWorldBoundingSphere().Radius();
 				if (localec.LenSquared() <= pickupRadius * pickupRadius) {
 					a3->EatPizza(i);

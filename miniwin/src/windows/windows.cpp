@@ -56,16 +56,6 @@ BOOL SetWindowPos(HWND hWnd, HWND hWndInsertAfter, int X, int Y, int cx, int cy,
 	return TRUE;
 }
 
-HDC WINAPI GetDC(HWND hWnd)
-{
-	return 0;
-}
-
-int WINAPI ReleaseDC(HWND hWnd, HDC hDC)
-{
-	return 0;
-}
-
 int WINAPI GetDeviceCaps(HDC hdc, int index)
 {
 
@@ -129,7 +119,7 @@ LONG GetWindowLong(HWND hWnd, int nIndex)
 		}
 		return style;
 	}
-	else if (nIndex == GWL_EXSTYLE) {
+	else if (nIndex == GWL_EXSTYLE || nIndex == GWL_HINSTANCE) {
 		return 0;
 	}
 
@@ -150,12 +140,6 @@ LONG SetWindowLong(HWND hWnd, int nIndex, LONG dwNewLong)
 	}
 
 	return 0;
-}
-
-int DeleteObject(void*)
-{
-	MINIWIN_NOT_IMPLEMENTED();
-	return 1;
 }
 
 BOOL AdjustWindowRectEx(LPRECT lpRect, DWORD dwStyle, BOOL bMenu, DWORD dwExStyle)
@@ -231,4 +215,275 @@ int RealizePalette(HDC hdc)
 {
 	MINIWIN_NOT_IMPLEMENTED();
 	return 0;
+}
+
+VOID WINAPI OutputDebugString(LPCSTR lpOutputString)
+{
+	size_t length = SDL_strlen(lpOutputString);
+	if (length && lpOutputString[length - 1] == '\n') {
+		length--;
+	}
+	SDL_Log("%.*s", (int) length, lpOutputString);
+}
+
+DWORD WINAPI timeGetTime()
+{
+	return (DWORD) SDL_GetTicks();
+}
+
+BOOL WINAPI QueryPerformanceCounter(LARGE_INTEGER* lpPerformanceCount)
+{
+	Uint64 counter = SDL_GetPerformanceCounter();
+	Uint64 frequency = SDL_GetPerformanceFrequency();
+	lpPerformanceCount->QuadPart =
+		(LONGLONG) ((counter / frequency) * 10000000 + (counter % frequency) * 10000000 / frequency);
+	return TRUE;
+}
+
+BOOL WINAPI QueryPerformanceFrequency(LARGE_INTEGER* lpFrequency)
+{
+	lpFrequency->QuadPart = 10000000;
+	return TRUE;
+}
+
+UINT midiOutGetNumDevs()
+{
+	return 0;
+}
+
+MMRESULT midiOutGetDevCaps(UINT_PTR uDeviceID, MIDIOUTCAPS* pmoc, UINT cbmoc)
+{
+	return MMSYSERR_BADDEVICEID;
+}
+
+MMRESULT midiOutGetVolume(HMIDIOUT hmo, LPDWORD pdwVolume)
+{
+	return MMSYSERR_INVALHANDLE;
+}
+
+MMRESULT midiOutSetVolume(HMIDIOUT hmo, DWORD dwVolume)
+{
+	return MMSYSERR_INVALHANDLE;
+}
+
+MMRESULT midiOutPrepareHeader(HMIDIOUT hmo, LPMIDIHDR pmh, UINT cbmh)
+{
+	return MMSYSERR_INVALHANDLE;
+}
+
+MMRESULT midiOutUnprepareHeader(HMIDIOUT hmo, LPMIDIHDR pmh, UINT cbmh)
+{
+	return MMSYSERR_INVALHANDLE;
+}
+
+MMRESULT midiStreamOpen(
+	HMIDISTRM* phms,
+	UINT* puDeviceID,
+	DWORD cMidi,
+	DWORD_PTR dwCallback,
+	DWORD_PTR dwInstance,
+	DWORD fdwOpen
+)
+{
+	*phms = NULL;
+	return MMSYSERR_BADDEVICEID;
+}
+
+MMRESULT midiStreamClose(HMIDISTRM hms)
+{
+	return MMSYSERR_INVALHANDLE;
+}
+
+MMRESULT midiStreamOut(HMIDISTRM hms, LPMIDIHDR pmh, UINT cbmh)
+{
+	return MMSYSERR_INVALHANDLE;
+}
+
+MMRESULT midiStreamProperty(HMIDISTRM hms, LPBYTE lppropdata, DWORD dwProperty)
+{
+	return MMSYSERR_INVALHANDLE;
+}
+
+MMRESULT midiStreamRestart(HMIDISTRM hms)
+{
+	return MMSYSERR_INVALHANDLE;
+}
+
+MMRESULT midiStreamStop(HMIDISTRM hms)
+{
+	return MMSYSERR_INVALHANDLE;
+}
+
+static std::vector<SDL_IOStream*> g_files;
+static SDL_SpinLock g_filesLock = 0;
+static void (*g_pathMapper)(char*) = nullptr;
+
+static SDL_IOStream* GetFile(HFILE hFile)
+{
+	SDL_IOStream* file = nullptr;
+
+	SDL_LockSpinlock(&g_filesLock);
+	if (hFile > 0 && (size_t) hFile <= g_files.size()) {
+		file = g_files[hFile - 1];
+	}
+	SDL_UnlockSpinlock(&g_filesLock);
+
+	return file;
+}
+
+HFILE WINAPI OpenFile(LPCSTR lpFileName, LPOFSTRUCT lpReOpenBuff, UINT uStyle)
+{
+	char* path = SDL_strdup(lpFileName);
+	if (!path) {
+		return HFILE_ERROR;
+	}
+
+#ifndef SDL_PLATFORM_WINDOWS
+	for (char* c = path; *c; c++) {
+		if (*c == '\\') {
+			*c = '/';
+		}
+	}
+#endif
+
+	if (g_pathMapper) {
+		g_pathMapper(path);
+	}
+
+	SDL_IOStream* file = SDL_IOFromFile(path, (uStyle & (OF_WRITE | OF_READWRITE)) ? "r+b" : "rb");
+
+	if (lpReOpenBuff) {
+		SDL_zerop(lpReOpenBuff);
+		lpReOpenBuff->cBytes = sizeof(OFSTRUCT);
+		lpReOpenBuff->nErrCode = file ? 0 : 2;
+		SDL_strlcpy(lpReOpenBuff->szPathName, path, sizeof(lpReOpenBuff->szPathName));
+	}
+
+	SDL_free(path);
+
+	if (!file) {
+		return HFILE_ERROR;
+	}
+
+	SDL_LockSpinlock(&g_filesLock);
+	size_t index = 0;
+	while (index < g_files.size() && g_files[index]) {
+		index++;
+	}
+	if (index == g_files.size()) {
+		g_files.push_back(file);
+	}
+	else {
+		g_files[index] = file;
+	}
+	SDL_UnlockSpinlock(&g_filesLock);
+
+	return (HFILE) (index + 1);
+}
+
+HFILE WINAPI _lclose(HFILE hFile)
+{
+	SDL_IOStream* file = nullptr;
+
+	SDL_LockSpinlock(&g_filesLock);
+	if (hFile > 0 && (size_t) hFile <= g_files.size()) {
+		file = g_files[hFile - 1];
+		g_files[hFile - 1] = nullptr;
+	}
+	SDL_UnlockSpinlock(&g_filesLock);
+
+	if (!file || !SDL_CloseIO(file)) {
+		return HFILE_ERROR;
+	}
+
+	return 0;
+}
+
+LONG WINAPI _hread(HFILE hFile, LPVOID lpBuffer, LONG lBytes)
+{
+	SDL_IOStream* file = GetFile(hFile);
+	if (!file || lBytes < 0) {
+		return HFILE_ERROR;
+	}
+
+	size_t bytesRead = SDL_ReadIO(file, lpBuffer, lBytes);
+	if (SDL_GetIOStatus(file) == SDL_IO_STATUS_ERROR) {
+		return HFILE_ERROR;
+	}
+
+	return (LONG) bytesRead;
+}
+
+LONG WINAPI _hwrite(HFILE hFile, LPCSTR lpBuffer, LONG lBytes)
+{
+	SDL_IOStream* file = GetFile(hFile);
+	if (!file || lBytes < 0) {
+		return HFILE_ERROR;
+	}
+
+	size_t bytesWritten = SDL_WriteIO(file, lpBuffer, lBytes);
+	if (SDL_GetIOStatus(file) == SDL_IO_STATUS_ERROR) {
+		return HFILE_ERROR;
+	}
+
+	return (LONG) bytesWritten;
+}
+
+UINT WINAPI _lwrite(HFILE hFile, LPCSTR lpBuffer, UINT uBytes)
+{
+	return (UINT) _hwrite(hFile, lpBuffer, (LONG) uBytes);
+}
+
+LONG WINAPI _llseek(HFILE hFile, LONG lOffset, int iOrigin)
+{
+	SDL_IOStream* file = GetFile(hFile);
+	if (!file) {
+		return HFILE_ERROR;
+	}
+
+	SDL_IOWhence whence;
+	switch (iOrigin) {
+	case SEEK_SET:
+		whence = SDL_IO_SEEK_SET;
+		break;
+	case SEEK_CUR:
+		whence = SDL_IO_SEEK_CUR;
+		break;
+	case SEEK_END:
+		whence = SDL_IO_SEEK_END;
+		break;
+	default:
+		return HFILE_ERROR;
+	}
+
+	Sint64 offset = SDL_SeekIO(file, lOffset, whence);
+	if (offset < 0 || offset > MAXLONG) {
+		return HFILE_ERROR;
+	}
+
+	return (LONG) offset;
+}
+
+DWORD WINAPI GetFileSize(HANDLE hFile, LPDWORD lpFileSizeHigh)
+{
+	SDL_IOStream* file = GetFile((HFILE) (intptr_t) hFile);
+	if (!file) {
+		return INVALID_FILE_SIZE;
+	}
+
+	Sint64 size = SDL_GetIOSize(file);
+	if (size < 0) {
+		return INVALID_FILE_SIZE;
+	}
+
+	if (lpFileSizeHigh) {
+		*lpFileSizeHigh = (DWORD) ((Uint64) size >> 32);
+	}
+
+	return (DWORD) size;
+}
+
+void Miniwin_SetPathMapper(void (*p_mapper)(char* p_path))
+{
+	g_pathMapper = p_mapper;
 }

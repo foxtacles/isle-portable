@@ -493,6 +493,10 @@ target_sources(lego1 PRIVATE
   LEGO1/omni/src/action/mxdsstreamingaction.cpp
   LEGO1/omni/src/audio/mxaudiomanager.cpp
   LEGO1/omni/src/audio/mxaudiopresenter.cpp
+  LEGO1/omni/src/audio/mxloopingmidipresenter.cpp
+  LEGO1/omni/src/audio/mxmidipresenter.cpp
+  LEGO1/omni/src/audio/mxmusicmanager.cpp
+  LEGO1/omni/src/audio/mxmusicpresenter.cpp
   LEGO1/omni/src/audio/mxsoundmanager.cpp
   LEGO1/omni/src/audio/mxsoundpresenter.cpp
   LEGO1/omni/src/audio/mxwavepresenter.cpp
@@ -553,10 +557,9 @@ target_sources(lego1 PRIVATE
 )
 target_include_directories(lego1 PRIVATE "${CMAKE_SOURCE_DIR}/LEGO1/omni/include" "${CMAKE_SOURCE_DIR}/LEGO1")
 if (WIN32)
-  target_link_libraries(lego1 INTERFACE winmm)
+  target_link_libraries(lego1 PUBLIC winmm)
 endif()
-target_link_libraries(lego1 PRIVATE libsmacker miniaudio)
-target_include_directories(lego1 PUBLIC $<BUILD_INTERFACE:$<TARGET_PROPERTY:miniaudio,INTERFACE_INCLUDE_DIRECTORIES>>)
+target_link_libraries(lego1 PRIVATE libsmacker)
 
 # lego1_impl sources
 target_sources(lego1 PRIVATE
@@ -621,6 +624,7 @@ target_sources(lego1 PRIVATE
   LEGO1/lego/legoomni/src/entity/legopovcontroller.cpp
   LEGO1/lego/legoomni/src/entity/legoworld.cpp
   LEGO1/lego/legoomni/src/entity/legoworldpresenter.cpp
+  LEGO1/lego/legoomni/src/input/legoinputdevices.cpp
   LEGO1/lego/legoomni/src/input/legoinputmanager.cpp
   LEGO1/lego/legoomni/src/main/legomain.cpp
   LEGO1/lego/legoomni/src/main/scripts.cpp
@@ -662,7 +666,7 @@ target_sources(lego1 PRIVATE
 )
 target_link_libraries(lego1 PRIVATE Vec::Vec)
 if (NOT ISLE_MINIWIN)
-  target_link_libraries(lego1 PRIVATE d3drm dxguid)
+  target_link_libraries(lego1 PRIVATE d3drm dsound dxguid dinput)
   target_compile_definitions(lego1 PRIVATE DIRECTINPUT_VERSION=0x0500)
 endif()
 
@@ -741,7 +745,11 @@ if (ISLE_BUILD_APP)
   add_executable(isle WIN32
     ISLE/res/isle.rc
     ISLE/isleapp.cpp
+    ISLE/isleconfig.cpp
     ISLE/islefiles.cpp
+    ISLE/isleinput.cpp
+    ISLE/islemain.cpp
+    ISLE/platform/platform.cpp
     ${CMAKE_SOURCE_DIR}/ISLE/res/arrow_bmp.h
     ${CMAKE_SOURCE_DIR}/ISLE/res/busy_bmp.h
     ${CMAKE_SOURCE_DIR}/ISLE/res/no_bmp.h
@@ -808,6 +816,25 @@ if (ISLE_BUILD_APP)
       COMMENT "Patching sourceMappingURL with build-time git hash"
     )
     set_property(TARGET isle PROPERTY SUFFIX ".html")
+  endif()
+  if(EMSCRIPTEN)
+    target_sources(isle PRIVATE ISLE/platform/emscripten.cpp)
+  elseif(NINTENDO_3DS)
+    target_sources(isle PRIVATE ISLE/platform/n3ds.cpp)
+  elseif(NINTENDO_SWITCH)
+    target_sources(isle PRIVATE ISLE/platform/switch.cpp)
+  elseif(WINDOWS_STORE)
+    target_sources(isle PRIVATE ISLE/platform/xboxone.cpp)
+  elseif(IOS)
+    target_sources(isle PRIVATE ISLE/platform/ios.cpp)
+  elseif(ANDROID)
+    target_sources(isle PRIVATE ISLE/platform/android.cpp)
+  elseif(VITA)
+    target_sources(isle PRIVATE ISLE/platform/vita.cpp)
+  elseif(DOS)
+    target_sources(isle PRIVATE ISLE/platform/dos.cpp)
+  else()
+    target_sources(isle PRIVATE ISLE/platform/desktop.cpp)
   endif()
   if(NINTENDO_3DS)
     target_sources(isle PRIVATE
@@ -972,6 +999,7 @@ endif()
 if (MSVC)
   if (CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL "15")
     set_property(TARGET ${isle_targets} APPEND PROPERTY COMPILE_DEFINITIONS "_CRT_SECURE_NO_WARNINGS")
+    set_property(TARGET ${isle_targets} APPEND PROPERTY COMPILE_DEFINITIONS "_CRT_NONSTDC_NO_WARNINGS")
     if (TARGET isle)
       target_compile_definitions(isle PRIVATE "_CRT_SECURE_NO_WARNINGS")
     endif()

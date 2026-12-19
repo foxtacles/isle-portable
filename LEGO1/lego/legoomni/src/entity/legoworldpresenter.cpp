@@ -38,7 +38,7 @@ DECOMP_SIZE_ASSERT(LegoWorldPresenter, 0x54)
 MxS32 g_legoWorldPresenterQuality = 1;
 
 // GLOBAL: LEGO1 0x100f75d8
-Sint64 g_wdbSkipGlobalPartsOffset = 0;
+MxLong g_wdbSkipGlobalPartsOffset = 0;
 
 // FUNCTION: LEGO1 0x100665b0
 void LegoWorldPresenter::configureLegoWorldPresenter(MxS32 p_legoWorldPresenterQuality)
@@ -217,7 +217,7 @@ MxResult LegoWorldPresenter::LoadWorld(char* p_worldName, LegoWorld* p_world)
 	ReadModelDbWorlds(wdbFile, worlds, numWorlds);
 
 	for (i = 0; i < numWorlds; i++) {
-		if (!SDL_strcasecmp(worlds[i].m_worldName, p_worldName)) {
+		if (!strcmpi(worlds[i].m_worldName, p_worldName)) {
 			break;
 		}
 	}
@@ -293,25 +293,25 @@ MxResult LegoWorldPresenter::LoadWorld(char* p_worldName, LegoWorld* p_world)
 	}
 
 	for (j = 0; j < worlds[i].m_numModels; j++) {
-		if (!SDL_strncasecmp(worlds[i].m_modarr[j].m_modelName, "isle", 4)) {
+		if (!strnicmp(worlds[i].m_modarr[j].m_modelName, "isle", 4)) {
 			switch (g_legoWorldPresenterQuality) {
 			case 0:
-				if (SDL_strcasecmp(worlds[i].m_modarr[j].m_modelName, "isle_lo")) {
+				if (strcmpi(worlds[i].m_modarr[j].m_modelName, "isle_lo")) {
 					continue;
 				}
 				break;
 			case 1:
-				if (SDL_strcasecmp(worlds[i].m_modarr[j].m_modelName, "isle")) {
+				if (strcmpi(worlds[i].m_modarr[j].m_modelName, "isle")) {
 					continue;
 				}
 				break;
 			case 2:
-				if (SDL_strcasecmp(worlds[i].m_modarr[j].m_modelName, "isle_hi")) {
+				if (strcmpi(worlds[i].m_modarr[j].m_modelName, "isle_hi")) {
 					continue;
 				}
 			}
 		}
-		else if (g_legoWorldPresenterQuality <= 1 && !SDL_strncasecmp(worlds[i].m_modarr[j].m_modelName, "haus", 4)) {
+		else if (g_legoWorldPresenterQuality <= 1 && !strnicmp(worlds[i].m_modarr[j].m_modelName, "haus", 4)) {
 			if (worlds[i].m_modarr[j].m_modelName[4] == '3') {
 				if (LoadWorldModel(worlds[i].m_modarr[j], wdbFile, p_world) != SUCCESS) {
 					return FAILURE;

@@ -6,11 +6,7 @@
 #include "mxcore.h"
 #include "mxvideoparam.h"
 
-#ifdef MINIWIN
-#include "miniwin/ddraw.h"
-#else
 #include <ddraw.h>
-#endif
 
 #define RGB555_CREATE(R, G, B) (((R) << 10) | (G) << 5 | (B) << 0)
 #define RGB8888_CREATE(R, G, B, A) (((A) << 24) | ((R) << 16) | ((G) << 8) | (B))
@@ -61,7 +57,8 @@ public:
 		MxS32 p_right,
 		MxS32 p_bottom,
 		MxS32 p_width,
-		MxS32 p_height
+		MxS32 p_height,
+		MxBool p_RLE
 	); // vtable+0x2c
 	virtual void VTable0x30(
 		MxBitmap* p_bitmap,
@@ -70,8 +67,17 @@ public:
 		MxS32 p_right,
 		MxS32 p_bottom,
 		MxS32 p_width,
-		MxS32 p_height
+		MxS32 p_height,
+		MxBool p_RLE
 	); // vtable+0x30
+	virtual void VTable0x34(
+		MxU8* p_pixels,
+		MxS32 p_bpp,
+		MxS32 p_width,
+		MxS32 p_height,
+		MxS32 p_x,
+		MxS32 p_y
+	); // vtable+0x34
 	virtual void Display(
 		MxS32 p_left,
 		MxS32 p_top,
@@ -90,12 +96,24 @@ public:
 	); // vtable+0x44
 
 	void ClearScreen();
+	static LPDIRECTDRAWSURFACE CreateCursorSurface();
 	static LPDIRECTDRAWSURFACE CreateCursorSurface(const CursorBitmap* p_cursorBitmap, MxPalette* p_palette);
 	static LPDIRECTDRAWSURFACE CopySurface(LPDIRECTDRAWSURFACE p_src);
 
 	LPDIRECTDRAWSURFACE GetDirectDrawSurface1() { return m_ddSurface1; }
 	LPDIRECTDRAWSURFACE GetDirectDrawSurface2() { return m_ddSurface2; }
 	MxVideoParam& GetVideoParam() { return m_videoParam; }
+
+	void DrawTransparentRLE(
+		MxU8*& p_bitmapData,
+		MxU8*& p_surfaceData,
+		MxU32 p_bitmapSize,
+		MxS32 p_width,
+		MxS32 p_height,
+		MxLong p_pitch,
+		MxU8 p_bpp
+	);
+
 	LPDIRECTDRAWSURFACE CreateOffscreenSurface(MxS32 p_width, MxS32 p_height);
 
 private:

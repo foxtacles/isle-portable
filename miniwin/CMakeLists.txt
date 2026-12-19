@@ -3,7 +3,15 @@ target_include_directories(miniwin-headers INTERFACE $<BUILD_INTERFACE:${CMAKE_C
 
 add_library(miniwin STATIC EXCLUDE_FROM_ALL
   # Core
+  src/windows/dinput.cpp
+  src/windows/joystick.cpp
+  src/windows/message.cpp
   src/windows/windows.cpp
+  src/windows/gdi.cpp
+  src/windows/kernel.cpp
+
+  # DSound
+  src/dsound/dsound.cpp
 
   # DDraw
   src/ddraw/ddpalette.cpp
@@ -175,8 +183,9 @@ target_include_directories(miniwin
     ${CMAKE_CURRENT_SOURCE_DIR}/src/d3drm/backends/sdl3gpu/shaders/generated
 )
 target_link_libraries(miniwin PUBLIC miniwin-headers)
+target_include_directories(miniwin INTERFACE $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/sdk>)
 
-target_link_libraries(miniwin PRIVATE SDL3::SDL3)
+target_link_libraries(miniwin PRIVATE SDL3::SDL3 miniaudio)
 
 target_compile_definitions(miniwin PRIVATE ${GRAPHICS_BACKENDS})
 

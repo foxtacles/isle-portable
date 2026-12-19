@@ -1,13 +1,6 @@
-#ifndef MINIWIN
-#include <initguid.h>
-#endif
-
 #include "mxdirect3d.h"
-#include "mxvideoparam.h"
 
-#include <SDL3/SDL.h> // for SDL_Log
 #include <assert.h>
-#include <miniwin/miniwind3d.h>
 
 DECOMP_SIZE_ASSERT(MxDirect3D, 0x894)
 
@@ -50,7 +43,6 @@ BOOL MxDirect3D::Create(
 )
 {
 	BOOL success = FALSE;
-	IDirect3DMiniwin* miniwind3d = nullptr;
 	assert(m_currentDeviceInfo);
 
 	if (!MxDirectDraw::Create(
@@ -69,23 +61,6 @@ BOOL MxDirect3D::Create(
 
 	if (!D3DCreate()) {
 		goto done;
-	}
-
-	if (m_pDirect3d->QueryInterface(IID_IDirect3DMiniwin, (void**) &miniwind3d) == DD_OK) {
-		MxVideoParam* videoParam = (MxVideoParam*) SDL_GetPointerProperty(
-			SDL_GetWindowProperties(reinterpret_cast<SDL_Window*>(hWnd)),
-			ISLE_PROP_WINDOW_CREATE_VIDEO_PARAM,
-			nullptr
-		);
-#ifndef MXDIRECTX_FOR_CONFIG
-		assert(videoParam);
-#endif
-		if (videoParam) {
-			miniwind3d->RequestMSAA(videoParam->GetMSAASamples());
-			miniwind3d->RequestAnisotropic(videoParam->GetAnisotropic());
-			miniwind3d->RequestLightingModel(static_cast<D3DLightingModel>(videoParam->GetLightingModel()));
-			miniwind3d->RequestRenderStyle(static_cast<D3DRenderStyle>(videoParam->GetRenderStyle()));
-		}
 	}
 
 	if (!D3DSetMode()) {
@@ -141,7 +116,6 @@ BOOL MxDirect3D::D3DCreate()
 		Error("Creation of IDirect3D failed", result);
 		return FALSE;
 	}
-	m_pDirect3d->Release();
 	return TRUE;
 }
 
@@ -157,8 +131,7 @@ BOOL MxDirect3D::D3DSetMode()
 			return FALSE;
 		}
 
-		if ((m_currentDeviceInfo->m_desc.dpcTriCaps.dwTextureCaps & D3DPTEXTURECAPS_PERSPECTIVE) ==
-			D3DPTEXTURECAPS_PERSPECTIVE) {
+		if (m_currentDeviceInfo->m_desc.dpcTriCaps.dwTextureCaps & D3DPTEXTURECAPS_PERSPECTIVE) {
 			m_bTexturesDisabled = FALSE;
 		}
 		else {
@@ -170,8 +143,7 @@ BOOL MxDirect3D::D3DSetMode()
 		}
 	}
 	else {
-		if ((m_currentDeviceInfo->m_desc.dpcTriCaps.dwTextureCaps & D3DPTEXTURECAPS_PERSPECTIVE) ==
-			D3DPTEXTURECAPS_PERSPECTIVE) {
+		if (m_currentDeviceInfo->m_desc.dpcTriCaps.dwTextureCaps & D3DPTEXTURECAPS_PERSPECTIVE) {
 			m_bTexturesDisabled = FALSE;
 		}
 		else {
@@ -193,6 +165,14 @@ BOOL MxDirect3D::D3DSetMode()
 	}
 
 	DeviceModesInfo::Mode mode = *CurrentMode();
+
+	if (IsFullScreen()) {
+		if (!IsSupportedMode(mode.width, mode.height, mode.bitsPerPixel)) {
+			Error("This device cannot support the current display mode", DDERR_GENERIC);
+			return FALSE;
+		}
+	}
+
 	LPDIRECTDRAWSURFACE frontBuffer = FrontBuffer();
 	LPDIRECTDRAWSURFACE backBuffer = BackBuffer();
 
@@ -201,12 +181,12 @@ BOOL MxDirect3D::D3DSetMode()
 	ddBltFx.dwFillColor = 0xFF000000;
 
 	if (backBuffer->Blt(NULL, NULL, NULL, DDBLT_WAIT | DDBLT_COLORFILL, &ddBltFx) != DD_OK) {
-		SDL_Log("MxDirect3D::D3DSetMode() color fill failed\n");
+		OutputDebugString("MxDirect3D::D3DSetMode() back lock failed\n");
 	}
 
 	if (IsFullScreen()) {
 		if (frontBuffer->Blt(NULL, NULL, NULL, DDBLT_WAIT | DDBLT_COLORFILL, &ddBltFx) != DD_OK) {
-			SDL_Log("MxDirect3D::D3DSetMode() front lock failed\n");
+			OutputDebugString("MxDirect3D::D3DSetMode() front lock failed\n");
 		}
 	}
 
@@ -218,25 +198,25 @@ BOOL MxDirect3D::D3DSetMode()
 int MxDirect3D::ZBufferDepth(MxAssignedDevice* p_assignedDevice)
 {
 	int depth;
-	DDBitDepths deviceDepth;
+	DWORD deviceDepth;
 
-	if ((p_assignedDevice->m_desc.dwFlags & D3DDD_DEVICEZBUFFERBITDEPTH) == D3DDD_DEVICEZBUFFERBITDEPTH) {
+	if (p_assignedDevice->m_desc.dwFlags & D3DDD_DEVICEZBUFFERBITDEPTH) {
 		deviceDepth = p_assignedDevice->m_desc.dwDeviceZBufferBitDepth;
 	}
 	else {
-		return -1;
+		deviceDepth = 0;
 	}
 
-	if ((deviceDepth & DDBD_32) == DDBD_32) {
+	if (deviceDepth & DDBD_32) {
 		depth = 32;
 	}
-	else if ((deviceDepth & DDBD_24) == DDBD_24) {
+	else if (deviceDepth & DDBD_24) {
 		depth = 24;
 	}
-	else if ((deviceDepth & DDBD_16) == DDBD_16) {
+	else if (deviceDepth & DDBD_16) {
 		depth = 16;
 	}
-	else if ((deviceDepth & DDBD_8) == DDBD_8) {
+	else if (deviceDepth & DDBD_8) {
 		depth = 8;
 	}
 	else {
@@ -272,6 +252,21 @@ BOOL MxDirect3D::SetDevice(MxDeviceEnumerate& p_deviceEnumerate, MxDriver* p_dri
 				*d->m_deviceInfo->m_guid = *driver.m_guid;
 			}
 
+			d->m_deviceInfo->m_count = driver.m_displayModes.size();
+
+			if (d->m_deviceInfo->m_count > 0) {
+				int j = 0;
+				d->m_deviceInfo->m_modeArray = new DeviceModesInfo::Mode[d->m_deviceInfo->m_count];
+
+				for (list<MxDisplayMode>::iterator it2 = driver.m_displayModes.begin();
+					 it2 != driver.m_displayModes.end();
+					 it2++, j++) {
+					d->m_deviceInfo->m_modeArray[j].width = (*it2).m_width;
+					d->m_deviceInfo->m_modeArray[j].height = (*it2).m_height;
+					d->m_deviceInfo->m_modeArray[j].bitsPerPixel = (*it2).m_bitsPerPixel;
+				}
+			}
+
 			d->m_deviceInfo->m_ddcaps = driver.m_ddCaps;
 
 			if (i == 0) {
@@ -284,7 +279,7 @@ BOOL MxDirect3D::SetDevice(MxDeviceEnumerate& p_deviceEnumerate, MxDriver* p_dri
 				if (&device == p_device) {
 					memcpy(&d->m_guid, device.m_guid, sizeof(d->m_guid));
 
-					if (device.m_HWDesc.dcmColorModel != D3DCOLOR_NONE) {
+					if (device.m_HWDesc.dcmColorModel) {
 						d->m_flags |= MxAssignedDevice::c_hardwareMode;
 						d->m_desc = device.m_HWDesc;
 					}

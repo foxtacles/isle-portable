@@ -1,3 +1,13 @@
+#include "isleapp.h"
+#include "legomain.h"
+#include "misc.h"
+#include "mxmain.h"
+#include "mxstring.h"
+#include "platform/platform.h"
+
+#include <SDL3/SDL.h>
+#include <assert.h>
+
 const char* g_files[46] = {
 	"/LEGO/Scripts/CREDITS.SI",
 	"/LEGO/Scripts/INTRO.SI",
@@ -67,3 +77,85 @@ const char* g_textures[120] = {
 	"unkchst.gif",  "val_02.gif",   "vest.gif",      "water2x.gif",  "w_curve.gif",  "wnbars.gif",   "woman.gif",
 	"womanshd.gif"
 };
+
+MxResult IsleApp::VerifyFilesystem()
+{
+	if (Platform()->SetupFilesystem()) {
+		return SUCCESS;
+	}
+
+	for (const char* file : g_files) {
+		const char* searchPaths[] = {".", m_hdPath, m_cdPath};
+		bool found = false;
+		MxString attempts;
+
+		for (const char* base : searchPaths) {
+			MxString path(base);
+			path += file;
+			path.MapPathToFilesystem();
+
+			if (SDL_GetPathInfo(path.GetData(), NULL)) {
+				found = true;
+				break;
+			}
+
+			attempts += "\n";
+			attempts += path.GetData();
+			attempts += " (";
+			attempts += SDL_GetError();
+			attempts += ")";
+		}
+
+		if (!found) {
+			if (Platform()->TryImportGameFiles(reinterpret_cast<SDL_Window*>(m_windowHandle), m_iniPath, &m_hdPath)) {
+				MxOmni::SetHD(m_hdPath);
+				MxOmni::SetCD(m_cdPath);
+				return VerifyFilesystem();
+			}
+
+			char buffer[1024];
+			SDL_snprintf(
+				buffer,
+				sizeof(buffer),
+				"\"LEGO® Island\" failed to start.\nPlease make sure the file %s is located in either diskpath or "
+				"cdpath.%s",
+				file,
+				attempts.GetData()
+			);
+
+			SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "%s", buffer);
+			SDL_strlcpy(g_startupError, buffer, sizeof(g_startupError));
+			return FAILURE;
+		}
+	}
+
+	return SUCCESS;
+}
+
+void IsleApp::DetectGameVersion()
+{
+	const char* file = "/lego/scripts/infocntr/infomain.si";
+	SDL_PathInfo info;
+	bool success = false;
+
+	MxString path = MxString(m_hdPath) + file;
+	path.MapPathToFilesystem();
+	if (!(success = SDL_GetPathInfo(path.GetData(), &info))) {
+		path = MxString(m_cdPath) + file;
+		path.MapPathToFilesystem();
+		success = SDL_GetPathInfo(path.GetData(), &info);
+	}
+
+	assert(success);
+
+	// File sizes of INFOMAIN.SI in English 1.0 and Japanese 1.0
+	Lego()->SetVersion10(info.size == 58130432 || info.size == 57737216);
+
+	if (Lego()->IsVersion10()) {
+		SDL_Log("Detected game version 1.0");
+		SDL_SetWindowTitle(reinterpret_cast<SDL_Window*>(m_windowHandle), "Lego Island");
+	}
+	else {
+		SDL_Log("Detected game version 1.1");
+	}
+}

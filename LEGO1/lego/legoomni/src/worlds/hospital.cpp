@@ -81,9 +81,9 @@ MxResult Hospital::Create(MxDSAction& p_dsAction)
 
 	SetIsWorldActive(FALSE);
 
-	m_hospitalState = static_cast<HospitalState*>(GameState()->GetState("HospitalState"));
+	m_hospitalState = (HospitalState*) GameState()->GetState("HospitalState");
 	if (!m_hospitalState) {
-		m_hospitalState = static_cast<HospitalState*>(GameState()->CreateState("HospitalState"));
+		m_hospitalState = (HospitalState*) GameState()->CreateState("HospitalState");
 		m_hospitalState->m_state = HospitalState::e_newState;
 	}
 	else if (m_hospitalState->m_state == HospitalState::e_unknown4) {
@@ -223,11 +223,11 @@ void Hospital::ReadyWorld()
 }
 
 // FUNCTION: LEGO1 0x10074dd0
-MxLong Hospital::HandleKeyPress(SDL_Keycode p_key)
+MxLong Hospital::HandleKeyPress(MxS8 p_key)
 {
 	MxLong result = 0;
 
-	if (p_key == SDLK_SPACE && g_animationSkipCounterHospital == 0) {
+	if (p_key == VK_SPACE && g_animationSkipCounterHospital == 0) {
 		DeleteObjects(&m_atomId, HospitalScript::c_hho002cl_RunAnim, HospitalScript::c_hho006cl_RunAnim);
 		result = 1;
 	}
@@ -410,7 +410,7 @@ MxLong Hospital::HandleButtonDown(LegoControlManagerNotificationParam& p_param)
 				roiName += 1;
 			}
 
-			if (!SDL_strcasecmp("actor_ha", roiName)) {
+			if (!strcmpi("actor_ha", roiName)) {
 				InputManager()->DisableInputProcessing();
 
 				m_interactionMode = 3;
