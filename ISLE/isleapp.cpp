@@ -11,6 +11,7 @@
 #include "decomp.h"
 #include "legobuildingmanager.h"
 #include "legogamestate.h"
+#include "legoinputdevices.h"
 #include "legoinputmanager.h"
 #include "legomain.h"
 #include "legomodelpresenter.h"
@@ -260,7 +261,7 @@ IsleApp::IsleApp()
 	m_maxAllowedExtras = m_islandQuality <= 1 ? 10 : 20;
 	m_transitionType = MxTransitionManager::e_mosaic;
 	m_cursorSensitivity = 4;
-	m_touchScheme = LegoInputManager::e_gamepad;
+	m_touchScheme = LegoInputDevices::e_gamepad;
 	m_haptic = TRUE;
 	m_wasd = FALSE;
 #ifdef __DJGPP__
@@ -306,7 +307,7 @@ void IsleApp::Close()
 	if (Lego()) {
 		GameState()->Save(0);
 		if (InputManager()) {
-			InputManager()->QueueEvent(c_notificationKeyPress, 0, 0, 0, SDLK_SPACE);
+			InputManager()->QueueEvent(c_notificationKeyPress, 0, 0, 0, VK_SPACE);
 		}
 
 		VideoManager()->Get3DManager()->GetLego3DView()->GetViewManager()->RemoveAll(NULL);
@@ -425,6 +426,178 @@ static void ShowStartupError()
 	);
 }
 
+static void HandleWindowMessage(UINT p_message, WPARAM p_wParam, LPARAM p_lParam)
+{
+	switch (p_message) {
+	case WM_ISLE_SETCURSOR:
+		g_isle->SetupCursor((Cursor) p_wParam);
+		break;
+	case WM_TIMER:
+		if (InputManager()) {
+			InputManager()->QueueEvent(c_notificationTimer, (MxU8) p_wParam, 0, 0, 0);
+		}
+		break;
+	case WM_CLOSE:
+		if (!g_closed) {
+			FinishLoadingWorlds();
+			delete g_isle;
+			g_isle = NULL;
+			g_closed = TRUE;
+		}
+		break;
+	default:
+		SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Unknown window message: 0x%x", p_message);
+		break;
+	}
+}
+
+#if defined(_WIN32) && !defined(MINIWIN)
+static bool SDLCALL FilterWindowsMessage(void* p_userdata, MSG* p_msg)
+{
+	if (g_isle && p_msg->hwnd == g_isle->GetWindowHandle() &&
+		(p_msg->message == WM_TIMER || p_msg->message == WM_ISLE_SETCURSOR)) {
+		HandleWindowMessage(p_msg->message, p_msg->wParam, p_msg->lParam);
+		return false;
+	}
+
+	return true;
+}
+#endif
+
+static MxU8 TranslateKeycodeToVirtualKey(SDL_Keycode p_key)
+{
+	if (p_key >= SDLK_A && p_key <= SDLK_Z) {
+		return 'A' + (p_key - SDLK_A);
+	}
+
+	if (p_key >= SDLK_0 && p_key <= SDLK_9) {
+		return '0' + (p_key - SDLK_0);
+	}
+
+	if (p_key >= SDLK_F1 && p_key <= SDLK_F12) {
+		return VK_F1 + (p_key - SDLK_F1);
+	}
+
+	if (p_key >= SDLK_F13 && p_key <= SDLK_F24) {
+		return VK_F13 + (p_key - SDLK_F13);
+	}
+
+	if (p_key >= SDLK_KP_1 && p_key <= SDLK_KP_9) {
+		return VK_NUMPAD1 + (p_key - SDLK_KP_1);
+	}
+
+	if (p_key >= 0xc0 && p_key <= 0xff) {
+		return p_key;
+	}
+
+	switch (p_key) {
+	case SDLK_BACKSPACE:
+		return VK_BACK;
+	case SDLK_TAB:
+		return VK_TAB;
+	case SDLK_CLEAR:
+		return VK_CLEAR;
+	case SDLK_RETURN:
+	case SDLK_KP_ENTER:
+		return VK_RETURN;
+	case SDLK_LSHIFT:
+	case SDLK_RSHIFT:
+		return VK_SHIFT;
+	case SDLK_LCTRL:
+	case SDLK_RCTRL:
+		return VK_CONTROL;
+	case SDLK_LALT:
+	case SDLK_RALT:
+		return VK_MENU;
+	case SDLK_PAUSE:
+		return VK_PAUSE;
+	case SDLK_CAPSLOCK:
+		return VK_CAPITAL;
+	case SDLK_ESCAPE:
+		return VK_ESCAPE;
+	case SDLK_SPACE:
+		return VK_SPACE;
+	case SDLK_PAGEUP:
+		return VK_PRIOR;
+	case SDLK_PAGEDOWN:
+		return VK_NEXT;
+	case SDLK_END:
+		return VK_END;
+	case SDLK_HOME:
+		return VK_HOME;
+	case SDLK_LEFT:
+		return VK_LEFT;
+	case SDLK_UP:
+		return VK_UP;
+	case SDLK_RIGHT:
+		return VK_RIGHT;
+	case SDLK_DOWN:
+		return VK_DOWN;
+	case SDLK_SELECT:
+		return VK_SELECT;
+	case SDLK_EXECUTE:
+		return VK_EXECUTE;
+	case SDLK_PRINTSCREEN:
+		return VK_SNAPSHOT;
+	case SDLK_INSERT:
+		return VK_INSERT;
+	case SDLK_DELETE:
+		return VK_DELETE;
+	case SDLK_HELP:
+		return VK_HELP;
+	case SDLK_LGUI:
+		return VK_LWIN;
+	case SDLK_RGUI:
+		return VK_RWIN;
+	case SDLK_APPLICATION:
+		return VK_APPS;
+	case SDLK_KP_0:
+		return VK_NUMPAD0;
+	case SDLK_KP_MULTIPLY:
+		return VK_MULTIPLY;
+	case SDLK_KP_PLUS:
+		return VK_ADD;
+	case SDLK_KP_MINUS:
+		return VK_SUBTRACT;
+	case SDLK_KP_PERIOD:
+		return VK_DECIMAL;
+	case SDLK_KP_DIVIDE:
+		return VK_DIVIDE;
+	case SDLK_NUMLOCKCLEAR:
+		return VK_NUMLOCK;
+	case SDLK_SCROLLLOCK:
+		return VK_SCROLL;
+	case SDLK_SEMICOLON:
+		return VK_OEM_1;
+	case SDLK_EQUALS:
+	case SDLK_PLUS:
+		return VK_OEM_PLUS;
+	case SDLK_COMMA:
+		return VK_OEM_COMMA;
+	case SDLK_MINUS:
+		return VK_OEM_MINUS;
+	case SDLK_PERIOD:
+		return VK_OEM_PERIOD;
+	case SDLK_SLASH:
+	case SDLK_HASH:
+		return VK_OEM_2;
+	case SDLK_GRAVE:
+		return VK_OEM_3;
+	case SDLK_LEFTBRACKET:
+		return VK_OEM_4;
+	case SDLK_BACKSLASH:
+		return VK_OEM_5;
+	case SDLK_RIGHTBRACKET:
+		return VK_OEM_6;
+	case SDLK_APOSTROPHE:
+		return VK_OEM_7;
+	case SDLK_LESS:
+		return VK_OEM_102;
+	default:
+		return 0;
+	}
+}
+
 SDL_AppResult SDL_AppInit(void** appstate, int argc, char** argv)
 {
 	*appstate = NULL;
@@ -517,6 +690,10 @@ SDL_AppResult SDL_AppInit(void** appstate, int argc, char** argv)
 	// Get reference to window
 	*appstate = g_isle->GetWindowHandle();
 
+#if defined(_WIN32) && !defined(MINIWIN)
+	SDL_SetWindowsMessageHook(FilterWindowsMessage, NULL);
+#endif
+
 #ifdef __EMSCRIPTEN__
 	g_gameStateMutex = SDL_CreateMutex();
 	emscripten_set_beforeunload_callback(NULL, NULL);
@@ -600,7 +777,7 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
 	}
 
 	if (InputManager()) {
-		InputManager()->UpdateLastInputMethod(event);
+		InputDevices()->UpdateLastInputMethod(event);
 	}
 
 	switch (event->type) {
@@ -677,39 +854,29 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
 		}
 		else {
 			if (InputManager()) {
-				InputManager()->QueueEvent(c_notificationKeyPress, keyCode, 0, 0, keyCode);
+				InputManager()->QueueEvent(c_notificationKeyPress, 0, 0, 0, TranslateKeycodeToVirtualKey(keyCode));
 			}
 		}
 		break;
 	}
-	case SDL_EVENT_KEYBOARD_ADDED:
-		if (InputManager()) {
-			InputManager()->AddKeyboard(event->kdevice.which);
-		}
-		break;
-	case SDL_EVENT_KEYBOARD_REMOVED:
-		if (InputManager()) {
-			InputManager()->RemoveKeyboard(event->kdevice.which);
-		}
-		break;
 	case SDL_EVENT_MOUSE_ADDED:
 		if (InputManager()) {
-			InputManager()->AddMouse(event->mdevice.which);
+			InputDevices()->AddMouse(event->mdevice.which);
 		}
 		break;
 	case SDL_EVENT_MOUSE_REMOVED:
 		if (InputManager()) {
-			InputManager()->RemoveMouse(event->mdevice.which);
+			InputDevices()->RemoveMouse(event->mdevice.which);
 		}
 		break;
 	case SDL_EVENT_GAMEPAD_ADDED:
 		if (InputManager()) {
-			InputManager()->AddJoystick(event->jdevice.which);
+			InputDevices()->AddJoystick(event->jdevice.which);
 		}
 		break;
 	case SDL_EVENT_GAMEPAD_REMOVED:
 		if (InputManager()) {
-			InputManager()->RemoveJoystick(event->jdevice.which);
+			InputDevices()->RemoveJoystick(event->jdevice.which);
 		}
 		break;
 	case SDL_EVENT_GAMEPAD_BUTTON_DOWN: {
@@ -741,20 +908,20 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
 				}
 			}
 			else if (InputManager()) {
-				InputManager()->QueueEvent(c_notificationKeyPress, SDLK_SPACE, 0, 0, SDLK_SPACE);
+				InputManager()->QueueEvent(c_notificationKeyPress, 0, 0, 0, VK_SPACE);
 			}
 			break;
 
 		case SDL_GAMEPAD_BUTTON_BACK:
 			if (InputManager()) {
-				InputManager()->QueueEvent(c_notificationKeyPress, SDLK_ESCAPE, 0, 0, SDLK_ESCAPE);
+				InputManager()->QueueEvent(c_notificationKeyPress, 0, 0, 0, VK_ESCAPE);
 			}
 			break;
 
 #ifndef __vita__ // conflicts with screenshot button combination
 		case SDL_GAMEPAD_BUTTON_START:
 			if (InputManager()) {
-				InputManager()->QueueEvent(c_notificationKeyPress, 0, 0, 0, SDLK_PAUSE);
+				InputManager()->QueueEvent(c_notificationKeyPress, 0, 0, 0, VK_PAUSE);
 			}
 			break;
 #endif
@@ -907,7 +1074,7 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
 
 		if (InputManager()) {
 			MxU8 modifier = LegoEventNotificationParam::c_lButtonState;
-			if (InputManager()->HandleTouchEvent(event, g_isle->GetTouchScheme())) {
+			if (InputDevices()->HandleTouchEvent(event, g_isle->GetTouchScheme())) {
 				modifier |= LegoEventNotificationParam::c_motionHandled;
 			}
 
@@ -951,7 +1118,7 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
 #endif
 
 		if (InputManager()) {
-			InputManager()->HandleTouchEvent(event, g_isle->GetTouchScheme());
+			InputDevices()->HandleTouchEvent(event, g_isle->GetTouchScheme());
 			if (emulateMouse) {
 				InputManager()
 					->QueueEvent(c_notificationButtonDown, LegoEventNotificationParam::c_lButtonState, x, y, 0);
@@ -996,7 +1163,7 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
 		g_isle->DetectDoubleTap(event->tfinger);
 
 		if (InputManager()) {
-			InputManager()->HandleTouchEvent(event, g_isle->GetTouchScheme());
+			InputDevices()->HandleTouchEvent(event, g_isle->GetTouchScheme());
 			if (emulateMouse) {
 				InputManager()->QueueEvent(c_notificationButtonUp, 0, x, y, 0);
 			}
@@ -1005,22 +1172,14 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
 	}
 	}
 
-	if (event->user.type == g_legoSdlEvents.m_windowsMessage) {
-		switch (event->user.code) {
-		case WM_ISLE_SETCURSOR:
-			g_isle->SetupCursor((Cursor) (uintptr_t) event->user.data1);
-			break;
-		case WM_TIMER:
-			if (InputManager()) {
-				InputManager()->QueueEvent(c_notificationTimer, (MxU8) (uintptr_t) event->user.data1, 0, 0, 0);
-			}
-			break;
-		default:
-			SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Unknown SDL Windows message: 0x%" SDL_PRIx32, event->user.code);
-			break;
-		}
+#ifdef MINIWIN
+	MSG msg;
+	if (Miniwin_TranslateEvent(event, &msg)) {
+		HandleWindowMessage(msg.message, msg.wParam, msg.lParam);
 	}
-	else if (event->user.type == g_legoSdlEvents.m_presenterProgress) {
+	else
+#endif
+		if (event->user.type == g_legoSdlEvents.m_presenterProgress) {
 		MxDSAction* action = static_cast<MxDSAction*>(event->user.data1);
 		MxPresenter::TickleState state = static_cast<MxPresenter::TickleState>(event->user.code);
 
@@ -1045,7 +1204,7 @@ SDL_AppResult SDL_AppEvent(void* appstate, SDL_Event* event)
 		auto rumble = [](float p_strength, float p_lowFrequencyRumble, float p_highFrequencyRumble, MxU32 p_milliseconds
 					  ) {
 			if (g_isle->GetHaptic() &&
-				!InputManager()
+				!InputDevices()
 					 ->HandleRumbleEvent(p_strength, p_lowFrequencyRumble, p_highFrequencyRumble, p_milliseconds)) {
 // Platform-specific handling
 #ifdef __EMSCRIPTEN__
@@ -1091,6 +1250,8 @@ void SDL_AppQuit(void* appstate, SDL_AppResult result)
 	if (Lego() && InputManager()) {
 		InputManager()->StopAutoDragTimer();
 	}
+
+	LegoInputDevices::DestroyInstance();
 
 	if (window) {
 #ifdef __EMSCRIPTEN__
@@ -1307,7 +1468,7 @@ MxResult IsleApp::SetupWindow()
 			SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "Failed to get D3D device name and description");
 		}
 		if (LegoOmni::GetInstance()->GetInputManager()) {
-			LegoOmni::GetInstance()->GetInputManager()->SetWasd(m_wasd);
+			InputDevices()->SetWasd(m_wasd);
 		}
 	}
 
@@ -1502,7 +1663,7 @@ bool IsleApp::LoadConfig()
 	m_maxAllowedExtras = iniparser_getint(dict, "isle:Max Allowed Extras", m_maxAllowedExtras);
 	m_transitionType =
 		(MxTransitionManager::TransitionType) iniparser_getint(dict, "isle:Transition Type", m_transitionType);
-	m_touchScheme = (LegoInputManager::TouchScheme) iniparser_getint(dict, "isle:Touch Scheme", m_touchScheme);
+	m_touchScheme = (LegoInputDevices::TouchScheme) iniparser_getint(dict, "isle:Touch Scheme", m_touchScheme);
 	m_haptic = iniparser_getboolean(dict, "isle:Haptic", m_haptic);
 	m_wasd = iniparser_getboolean(dict, "isle:WASD", m_wasd);
 	m_xRes = iniparser_getint(dict, "isle:Horizontal Resolution", m_xRes);
@@ -1927,7 +2088,7 @@ void IsleApp::DetectDoubleTap(const SDL_TouchFingerEvent& p_event)
 		DISTSQRD2(currentTap.second, lastTap.second) < doubleTapDist) {
 
 		if (InputManager()) {
-			InputManager()->QueueEvent(c_notificationKeyPress, SDLK_SPACE, 0, 0, SDLK_SPACE);
+			InputManager()->QueueEvent(c_notificationKeyPress, 0, 0, 0, VK_SPACE);
 		}
 
 		lastTap = {0, {0, 0}};

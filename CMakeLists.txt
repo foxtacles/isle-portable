@@ -624,6 +624,7 @@ target_sources(lego1 PRIVATE
   LEGO1/lego/legoomni/src/entity/legopovcontroller.cpp
   LEGO1/lego/legoomni/src/entity/legoworld.cpp
   LEGO1/lego/legoomni/src/entity/legoworldpresenter.cpp
+  LEGO1/lego/legoomni/src/input/legoinputdevices.cpp
   LEGO1/lego/legoomni/src/input/legoinputmanager.cpp
   LEGO1/lego/legoomni/src/main/legomain.cpp
   LEGO1/lego/legoomni/src/main/scripts.cpp
@@ -665,7 +666,7 @@ target_sources(lego1 PRIVATE
 )
 target_link_libraries(lego1 PRIVATE Vec::Vec)
 if (NOT ISLE_MINIWIN)
-  target_link_libraries(lego1 PRIVATE d3drm dsound dxguid)
+  target_link_libraries(lego1 PRIVATE d3drm dsound dxguid dinput)
   target_compile_definitions(lego1 PRIVATE DIRECTINPUT_VERSION=0x0500)
 endif()
 

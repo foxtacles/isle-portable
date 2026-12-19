@@ -9,19 +9,7 @@
 #include "mxpresenter.h"
 #include "mxqueue.h"
 
-#include <SDL3/SDL_haptic.h>
-#include <SDL3/SDL_joystick.h>
-#include <SDL3/SDL_keyboard.h>
-#include <SDL3/SDL_keycode.h>
-#include <SDL3/SDL_timer.h>
-#ifdef MINIWIN
-#include "miniwin/windows.h"
-#else
-#include <windows.h>
-#endif
-
-#include <map>
-#include <variant>
+#include <dinput.h>
 
 class LegoCameraController;
 class LegoControlManager;
@@ -94,17 +82,10 @@ public:
 		c_upOrDown = c_up | c_down
 	};
 
-	enum TouchScheme {
-		e_none = -1,
-		e_mouse = 0,
-		e_arrowKeys,
-		e_gamepad,
-	};
-
 	LegoInputManager();
 	~LegoInputManager() override;
 
-	LEGO1_EXPORT void QueueEvent(NotificationId p_id, MxU8 p_modifier, MxLong p_x, MxLong p_y, SDL_Keycode p_key);
+	LEGO1_EXPORT void QueueEvent(NotificationId p_id, MxU8 p_modifier, MxLong p_x, MxLong p_y, MxU8 p_key);
 	void Register(MxCore*);
 	void UnRegister(MxCore*);
 
@@ -120,8 +101,10 @@ public:
 
 	MxResult Create(HWND p_hwnd);
 	void Destroy() override;
-	LEGO1_EXPORT MxResult GetJoystick();
-	MxResult GetJoystickState(MxU32* p_joystickX, MxU32* p_joystickY, MxU32* p_povPosition);
+	void CreateAndAcquireKeyboard(HWND p_hwnd);
+	void ReleaseDX();
+	MxResult GetJoystickId();
+	MxResult GetJoystickState(MxU32* p_joystickX, MxU32* p_joystickY, DWORD* p_buttonsState, MxU32* p_povPosition);
 	void StartAutoDragTimer();
 	LEGO1_EXPORT void StopAutoDragTimer();
 	void EnableInputProcessing();
@@ -132,9 +115,8 @@ public:
 
 	void SetButtonDownAsSpace(MxBool p_buttonDownAsSpace) { m_buttonDownAsSpace = p_buttonDownAsSpace; }
 	void SetSpaceKeyEnabled(MxBool p_spaceKeyEnabled) { m_spaceKeyEnabled = p_spaceKeyEnabled; }
-
-	MxBool GetWasd() { return m_wasd; }
-	void SetWasd(MxBool p_wasd) { m_wasd = p_wasd; }
+	void SetUseJoystick(MxBool p_useJoystick) { m_useJoystick = p_useJoystick; }
+	void SetJoystickIndex(MxS32 p_joystickIndex) { m_joystickIndex = p_joystickIndex; }
 
 	// FUNCTION: BETA10 0x1002e390
 	void DisableInputProcessing()
@@ -156,65 +138,38 @@ public:
 	MxBool HandleInputEvent(LegoEventNotificationParam& p_param);
 	void GetKeyboardState();
 	MxResult GetNavigationKeyStates(MxU32& p_keyFlags);
-	MxResult GetNavigationTouchStates(MxU32& p_keyFlags);
-	LEGO1_EXPORT void AddKeyboard(SDL_KeyboardID p_keyboardID);
-	LEGO1_EXPORT void RemoveKeyboard(SDL_KeyboardID p_keyboardID);
-	LEGO1_EXPORT void AddMouse(SDL_MouseID p_mouseID);
-	LEGO1_EXPORT void RemoveMouse(SDL_MouseID p_mouseID);
-	LEGO1_EXPORT void AddJoystick(SDL_JoystickID p_joystickID);
-	LEGO1_EXPORT void RemoveJoystick(SDL_JoystickID p_joystickID);
-	LEGO1_EXPORT MxBool HandleTouchEvent(SDL_Event* p_event, TouchScheme p_touchScheme);
-	LEGO1_EXPORT MxBool
-	HandleRumbleEvent(float p_strength, float p_lowFrequencyRumble, float p_highFrequencyRumble, MxU32 p_milliseconds);
-	LEGO1_EXPORT void UpdateLastInputMethod(SDL_Event* p_event);
-	const auto& GetLastInputMethod() { return m_lastInputMethod; }
-
-	// clang-format off
-	enum class SDL_KeyboardID_v : SDL_KeyboardID {};
-	enum class SDL_MouseID_v : SDL_MouseID {};
-	enum class SDL_JoystickID_v : SDL_JoystickID {};
-	enum class SDL_TouchID_v : SDL_TouchID {};
-	// clang-format on
 
 	// SYNTHETIC: LEGO1 0x1005b8d0
 	// LegoInputManager::`scalar deleting destructor'
 
 private:
-	friend class Extensions::MultiplayerExt;
 	friend class Extensions::ThirdPersonCameraExt;
 
-	void InitializeHaptics();
-
-	MxCriticalSection m_criticalSection;  // 0x58
-	LegoNotifyList* m_keyboardNotifyList; // 0x5c
-	LegoCameraController* m_camera;       // 0x60
-	LegoWorld* m_world;                   // 0x64
-	LegoEventQueue* m_eventQueue;         // 0x68
-	MxS32 m_x;                            // 0x6c
-	MxS32 m_y;                            // 0x70
-	MxS32 m_dragThreshold;                // 0x74
-	SDL_TimerID m_autoDragTimerID;        // 0x78
-	UINT m_autoDragTime;                  // 0x7c
-	MxBool m_dragging;                    // 0x80
-	MxBool m_leftButtonDown;              // 0x81
-	LegoControlManager* m_controlManager; // 0x84
-	MxBool m_inputProcessingDisabled;     // 0x88
-	const bool* m_keyboardState;
-	MxBool m_shiftDrag;         // 0x195
-	MxBool m_buttonDownAsSpace; // 0x335
-	MxBool m_spaceKeyEnabled;   // 0x336
-
-	MxBool m_wasd;
-	TouchScheme m_touchScheme = e_none;
-	SDL_Point m_touchVirtualThumb = {0, 0};
-	SDL_FPoint m_touchVirtualThumbOrigin;
-	SDL_FingerID m_touchFinger = 0;
-	std::map<SDL_FingerID, MxU32> m_touchFlags;
-	std::map<SDL_KeyboardID, std::pair<void*, void*>> m_keyboards;
-	std::map<SDL_MouseID, std::pair<void*, SDL_Haptic*>> m_mice;
-	std::map<SDL_JoystickID, std::pair<SDL_Gamepad*, SDL_Haptic*>> m_joysticks;
-	std::map<SDL_HapticID, SDL_Haptic*> m_otherHaptics;
-	std::variant<SDL_KeyboardID_v, SDL_MouseID_v, SDL_JoystickID_v, SDL_TouchID_v> m_lastInputMethod;
+	MxCriticalSection m_criticalSection;     // 0x58
+	LegoNotifyList* m_keyboardNotifyList;    // 0x5c
+	LegoCameraController* m_camera;          // 0x60
+	LegoWorld* m_world;                      // 0x64
+	LegoEventQueue* m_eventQueue;            // 0x68
+	MxS32 m_x;                               // 0x6c
+	MxS32 m_y;                               // 0x70
+	MxS32 m_dragThreshold;                   // 0x74
+	UINT m_autoDragTimerID;                  // 0x78
+	UINT m_autoDragTime;                     // 0x7c
+	MxBool m_dragging;                       // 0x80
+	MxBool m_leftButtonDown;                 // 0x81
+	LegoControlManager* m_controlManager;    // 0x84
+	MxBool m_inputProcessingDisabled;        // 0x88
+	IDirectInput* m_directInput;             // 0x8c
+	IDirectInputDevice* m_directInputDevice; // 0x90
+	MxBool m_kbStateSuccess;                 // 0x94
+	MxU8 m_keyboardState[256];               // 0x95
+	MxBool m_shiftDrag;                      // 0x195
+	MxS32 m_joyid;                           // 0x198
+	MxS32 m_joystickIndex;                   // 0x19c
+	JOYCAPS m_joyCaps;                       // 0x200
+	MxBool m_useJoystick;                    // 0x334
+	MxBool m_buttonDownAsSpace;              // 0x335
+	MxBool m_spaceKeyEnabled;                // 0x336
 };
 
 // TEMPLATE: LEGO1 0x10028850
