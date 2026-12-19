@@ -471,9 +471,6 @@ void LegoVideoManager::DrawFPS()
 			if (m_fpsSurface->Lock(NULL, &surfaceDesc, DDLOCK_WAIT, NULL) == DD_OK) {
 				memset(surfaceDesc.lpSurface, 0, surfaceDesc.lPitch * surfaceDesc.dwHeight);
 
-				// Bitmap font for FPS display.  The surface uses the display
-				// pixel format, so each set pixel is written as bytesPerPixel
-				// bytes of 0xFF (white in any RGB format).
 				uint8_t* dst = (uint8_t*) surfaceDesc.lpSurface;
 				int pitch = surfaceDesc.lPitch;
 				int bytesPerPixel = surfaceDesc.ddpfPixelFormat.dwRGBBitCount / 8;

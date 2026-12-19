@@ -490,8 +490,6 @@ void LegoAnimationManager::Suspend()
 			m_extras[i].m_speed = -1.0f;
 		}
 
-		// Catch dormant actors too: despawn paths null m_extras[i].roi
-		// without ClearMaps, leaving stale m_AnimTreePtr behind.
 		for (i = 0; i < (MxS32) CharacterManager()->GetNumActors(); i++) {
 			const char* name = CharacterManager()->GetActorName(i);
 			if (name != NULL) {
