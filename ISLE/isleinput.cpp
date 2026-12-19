@@ -470,6 +470,10 @@ void IsleInput::HandleMouseMotion(const SDL_MouseMotionEvent& p_event)
 
 void IsleInput::HandleMouseButtonDown(const SDL_MouseButtonEvent& p_event)
 {
+	if (p_event.button != SDL_BUTTON_LEFT) {
+		return;
+	}
+
 	g_mousedown = TRUE;
 
 	if (InputManager()) {
@@ -485,6 +489,10 @@ void IsleInput::HandleMouseButtonDown(const SDL_MouseButtonEvent& p_event)
 
 void IsleInput::HandleMouseButtonUp(const SDL_MouseButtonEvent& p_event)
 {
+	if (p_event.button != SDL_BUTTON_LEFT) {
+		return;
+	}
+
 	g_mousedown = FALSE;
 
 	if (InputManager()) {

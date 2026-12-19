@@ -411,9 +411,13 @@ MxBool LegoInputManager::ProcessOneEvent(LegoEventNotificationParam& p_param)
 	}
 	else {
 		if (!Lego()->IsPaused()) {
-			if (p_param.GetNotification() != c_notificationTimer &&
-				(p_param.GetModifier() & LegoEventNotificationParam::c_rButtonState) &&
+			if ((p_param.GetModifier() & LegoEventNotificationParam::c_rButtonState) &&
 				Extension<ThirdPersonCameraExt>::Call(TP::IsThirdPersonCameraActive).value_or(FALSE)) {
+				if (p_param.GetNotification() == c_notificationButtonUp &&
+					(g_clickedObjectId != -1 || m_controlManager->IsSecondButtonDown() ||
+					 m_controlManager->HandleUpNextTickle() == 1)) {
+					m_controlManager->HandleButtonDown(p_param, NULL);
+				}
 				StopAutoDragTimer();
 				m_leftButtonDown = FALSE;
 				return FALSE;
