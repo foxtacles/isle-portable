@@ -330,15 +330,18 @@ const ma_data_source_vtable DirectSoundBufferImpl::g_vtable = {
 };
 
 DirectSoundBufferImpl::DirectSoundBufferImpl(DirectSoundImpl* ds, DWORD flags)
-	: m_ds(ds), m_flags(flags), m_data(NULL), m_size(0), m_bytesPerFrame(0), m_frameCount(0), m_outChannels(0),
-	  m_sourceInit(false), m_soundInit(false), m_frequency(0), m_cursor(0), m_seek(g_noSeek), m_looping(false),
-	  m_state(0)
+	: m_ds(ds), m_flags(flags), m_data(NULL), m_size(0), m_bytesPerFrame(0), m_frameCount(0), m_halfFrames(0),
+	  m_outChannels(0), m_sourceInit(false), m_soundInit(false), m_frequency(0), m_cursor(0), m_seek(g_noSeek),
+	  m_looping(false), m_state(0), m_ring(false), m_firstHalfWritten(false)
 {
 	m_ds->AddRef();
 
 	SDL_zero(m_format);
 	SDL_zero(m_source);
 	m_source.m_buffer = this;
+
+	m_fresh[0].store(false);
+	m_fresh[1].store(false);
 }
 
 DirectSoundBufferImpl::~DirectSoundBufferImpl()
@@ -374,6 +377,7 @@ HRESULT DirectSoundBufferImpl::Init(LPCDSBUFFERDESC desc)
 
 	m_size = desc->dwBufferBytes;
 	m_frameCount = m_size / m_bytesPerFrame;
+	m_halfFrames = (m_size % (2 * m_bytesPerFrame)) == 0 ? m_frameCount / 2 : m_frameCount;
 	m_frequency = format->nSamplesPerSec;
 
 	DWORD capacity = (m_flags & DSBCAPS_STATIC) ? m_size : m_size * 2;
@@ -520,12 +524,54 @@ HRESULT DirectSoundBufferImpl::Lock(
 
 HRESULT DirectSoundBufferImpl::Unlock(LPVOID pvAudioPtr1, DWORD dwAudioBytes1, LPVOID pvAudioPtr2, DWORD dwAudioBytes2)
 {
+	DWORD halfBytes = m_halfFrames * m_bytesPerFrame;
+	bool wholeHalf = false;
+	DWORD wholeHalfOffset = 0;
+
+	LPVOID pointers[2] = {pvAudioPtr1, pvAudioPtr2};
+	DWORD lengths[2] = {dwAudioBytes1, dwAudioBytes2};
+
+	for (int i = 0; i < 2; i++) {
+		if (!pointers[i] || !lengths[i] || (Uint8*) pointers[i] < m_data || (Uint8*) pointers[i] >= m_data + m_size) {
+			continue;
+		}
+
+		DWORD offset = (DWORD) ((Uint8*) pointers[i] - m_data);
+		DWORD length = SDL_min(lengths[i], m_size - offset);
+
+		if (offset < halfBytes) {
+			m_fresh[0].store(true, std::memory_order_release);
+		}
+
+		if (halfBytes < m_size && offset + length > halfBytes) {
+			m_fresh[1].store(true, std::memory_order_release);
+		}
+
+		if (i == 0 && halfBytes < m_size && lengths[i] == halfBytes && (offset == 0 || offset == halfBytes)) {
+			wholeHalf = true;
+			wholeHalfOffset = offset;
+		}
+	}
+
+	if (wholeHalf && !dwAudioBytes2) {
+		if (m_state.load(std::memory_order_acquire) & g_stateRunning) {
+			m_ring.store(true, std::memory_order_release);
+		}
+		else if (wholeHalfOffset == 0) {
+			m_firstHalfWritten = true;
+		}
+	}
+
 	return DS_OK;
 }
 
 HRESULT DirectSoundBufferImpl::Play(DWORD dwReserved1, DWORD dwPriority, DWORD dwFlags)
 {
 	m_looping.store((dwFlags & DSBPLAY_LOOPING) != 0, std::memory_order_release);
+
+	if ((dwFlags & DSBPLAY_LOOPING) && m_firstHalfWritten && !(m_flags & DSBCAPS_STATIC)) {
+		m_ring.store(true, std::memory_order_release);
+	}
 
 	if (m_seek.load(std::memory_order_acquire) == g_noSeek &&
 		m_cursor.load(std::memory_order_acquire) >= m_frameCount) {
@@ -650,6 +696,7 @@ ma_result DirectSoundBufferImpl::OnGetDataFormat(
 ma_uint64 DirectSoundBufferImpl::Read(float* out, ma_uint64 frameCount)
 {
 	bool looping = m_looping.load(std::memory_order_acquire);
+	bool ring = m_ring.load(std::memory_order_acquire);
 	ma_uint32 position = m_cursor.load(std::memory_order_relaxed);
 	ma_uint64 done = 0;
 
@@ -687,21 +734,28 @@ ma_uint64 DirectSoundBufferImpl::Read(float* out, ma_uint64 frameCount)
 			}
 		}
 
-		ma_uint32 count = (ma_uint32) SDL_min((ma_uint64) (m_frameCount - position), frameCount - done);
+		ma_uint32 half = position >= m_halfFrames ? 1 : 0;
+		ma_uint32 segmentEnd = half == 0 ? m_halfFrames : m_frameCount;
+		ma_uint32 count = (ma_uint32) SDL_min((ma_uint64) (segmentEnd - position), frameCount - done);
+		bool silent = ring && !m_fresh[half].load(std::memory_order_acquire);
 
 		if (out) {
-			ConvertFrames(out + done * m_outChannels, position, count);
+			ConvertFrames(out + done * m_outChannels, position, count, silent);
 		}
 
 		position += count;
 		done += count;
+
+		if (position == segmentEnd) {
+			m_fresh[half].store(false, std::memory_order_release);
+		}
 	}
 
 	m_cursor.store(position, std::memory_order_release);
 	return done;
 }
 
-void DirectSoundBufferImpl::ConvertFrames(float* out, ma_uint32 position, ma_uint32 count)
+void DirectSoundBufferImpl::ConvertFrames(float* out, ma_uint32 position, ma_uint32 count, bool silent)
 {
 	ma_uint32 channels = m_format.nChannels;
 	const Uint8* data = m_data + (size_t) position * m_bytesPerFrame;
@@ -709,14 +763,16 @@ void DirectSoundBufferImpl::ConvertFrames(float* out, ma_uint32 position, ma_uin
 	for (ma_uint32 i = 0; i < count; i++) {
 		float samples[2] = {0.0f, 0.0f};
 
-		for (ma_uint32 c = 0; c < channels; c++) {
-			if (m_format.wBitsPerSample == 16) {
-				Sint16 value;
-				SDL_memcpy(&value, data + (i * channels + c) * 2, sizeof(value));
-				samples[c] = (float) value / 32768.0f;
-			}
-			else {
-				samples[c] = ((float) data[i * channels + c] - 128.0f) / 128.0f;
+		if (!silent) {
+			for (ma_uint32 c = 0; c < channels; c++) {
+				if (m_format.wBitsPerSample == 16) {
+					Sint16 value;
+					SDL_memcpy(&value, data + (i * channels + c) * 2, sizeof(value));
+					samples[c] = (float) value / 32768.0f;
+				}
+				else {
+					samples[c] = ((float) data[i * channels + c] - 128.0f) / 128.0f;
+				}
 			}
 		}
 
