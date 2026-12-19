@@ -30,6 +30,11 @@
 #include "viewmanager/viewmanager.h"
 
 #include <SDL3/SDL.h>
+#ifdef MINIWIN
+#include "miniwin/io.h"
+#else
+#include <io.h>
+#endif
 #include <stdio.h>
 #include <vec.h>
 
@@ -675,11 +680,8 @@ MxResult LegoAnimationManager::LoadWorldInfo(LegoOmni::World p_worldId)
 		}
 
 		strcat(path, filename);
-		MxString::MapPathToFilesystem(path);
 
-		SDL_PathInfo pathInfo;
-
-		if (!SDL_GetPathInfo(path, &pathInfo) || pathInfo.type != SDL_PATHTYPE_FILE) {
+		if (_access(path, 4)) {
 			sprintf(path, "%s", MxOmni::GetCD());
 
 			if (path[strlen(path) - 1] != '\\') {
@@ -687,9 +689,8 @@ MxResult LegoAnimationManager::LoadWorldInfo(LegoOmni::World p_worldId)
 			}
 
 			strcat(path, filename);
-			MxString::MapPathToFilesystem(path);
 
-			if (!SDL_GetPathInfo(path, &pathInfo) || pathInfo.type != SDL_PATHTYPE_FILE) {
+			if (_access(path, 4)) {
 				goto done;
 			}
 		}

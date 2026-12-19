@@ -28,8 +28,12 @@
 #include "mxstl/stlcompat.h"
 #include "mxutilities.h"
 
-#include <SDL3/SDL_stdinc.h>
 #include <assert.h>
+#ifdef MINIWIN
+#include "miniwin/io.h"
+#else
+#include <io.h>
+#endif
 #include <stdio.h>
 
 DECOMP_SIZE_ASSERT(LegoWorldPresenter, 0x54)
@@ -190,11 +194,8 @@ MxResult LegoWorldPresenter::LoadWorld(char* p_worldName, LegoWorld* p_world)
 	}
 
 	strcat(wdbPath, "lego\\data\\world.wdb");
-	MxString::MapPathToFilesystem(wdbPath);
 
-	SDL_IOStream* wdbFile;
-
-	if ((wdbFile = SDL_IOFromFile(wdbPath, "rb")) == NULL) {
+	if (access(wdbPath, 4) != 0) {
 		sprintf(wdbPath, "%s", MxOmni::GetCD());
 
 		if (wdbPath[strlen(wdbPath) - 1] != '\\' && wdbPath[strlen(wdbPath) - 1] != '/') {
@@ -202,9 +203,8 @@ MxResult LegoWorldPresenter::LoadWorld(char* p_worldName, LegoWorld* p_world)
 		}
 
 		strcat(wdbPath, "lego\\data\\world.wdb");
-		MxString::MapPathToFilesystem(wdbPath);
 
-		if ((wdbFile = SDL_IOFromFile(wdbPath, "rb")) == NULL) {
+		if (access(wdbPath, 4) != 0) {
 			return FAILURE;
 		}
 	}
@@ -213,6 +213,12 @@ MxResult LegoWorldPresenter::LoadWorld(char* p_worldName, LegoWorld* p_world)
 	MxS32 numWorlds, i, j;
 	MxU32 size;
 	MxU8* buff;
+	MxString::MapPathToFilesystem(wdbPath);
+	SDL_IOStream* wdbFile = SDL_IOFromFile(wdbPath, "rb");
+
+	if (wdbFile == NULL) {
+		return FAILURE;
+	}
 
 	ReadModelDbWorlds(wdbFile, worlds, numWorlds);
 
