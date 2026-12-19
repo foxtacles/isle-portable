@@ -2,6 +2,7 @@
 #include "miniwin.h"
 
 #include <SDL3/SDL.h>
+#include <cmath>
 #include <new>
 
 namespace
@@ -11,6 +12,24 @@ const ma_uint32 g_noSeek = 0xffffffff;
 const ma_uint32 g_stateRunning = 1;
 const Uint32 g_pumpIntervalMs = 10;
 const ma_uint32 g_pumpChunkFrames = 1024;
+
+float VolumeToLinear(LONG p_volume)
+{
+	if (p_volume <= DSBVOLUME_MIN) {
+		return 0.0f;
+	}
+
+	if (p_volume >= DSBVOLUME_MAX) {
+		return 1.0f;
+	}
+
+	return powf(10.0f, (float) p_volume / 2000.0f);
+}
+
+float FrequencyToPitch(DWORD p_frequency, DWORD p_sampleRate)
+{
+	return ((float) p_frequency + 0.0005f * g_sampleRate) / (float) p_sampleRate;
+}
 } // namespace
 
 HRESULT DirectSoundCreate(LPGUID pcGuidDevice, LPDIRECTSOUND* ppDS, LPUNKNOWN pUnkOuter)
@@ -357,12 +376,13 @@ HRESULT DirectSoundBufferImpl::Init(LPCDSBUFFERDESC desc)
 	m_frameCount = m_size / m_bytesPerFrame;
 	m_frequency = format->nSamplesPerSec;
 
-	m_data = new (std::nothrow) Uint8[m_size];
+	DWORD capacity = (m_flags & DSBCAPS_STATIC) ? m_size : m_size * 2;
+	m_data = new (std::nothrow) Uint8[capacity];
 	if (!m_data) {
 		return DSERR_OUTOFMEMORY;
 	}
 
-	SDL_memset(m_data, format->wBitsPerSample == 8 ? 0x80 : 0, m_size);
+	SDL_memset(m_data, format->wBitsPerSample == 8 ? 0x80 : 0, capacity);
 
 	SDL_LockMutex(m_ds->m_mutex);
 
@@ -381,6 +401,8 @@ HRESULT DirectSoundBufferImpl::Init(LPCDSBUFFERDESC desc)
 				MA_SUCCESS) {
 				m_soundInit = true;
 				result = DS_OK;
+
+				ma_sound_set_pitch(&m_sound, FrequencyToPitch(m_frequency, m_format.nSamplesPerSec));
 			}
 		}
 	}
@@ -464,7 +486,36 @@ HRESULT DirectSoundBufferImpl::Lock(
 	DWORD dwFlags
 )
 {
-	return DSERR_INVALIDCALL;
+	if (!ppvAudioPtr1 || !pdwAudioBytes1 || dwOffset >= m_size || dwBytes == 0 || dwBytes > m_size) {
+		return DSERR_INVALIDPARAM;
+	}
+
+	*ppvAudioPtr1 = m_data + dwOffset;
+
+	if (dwOffset + dwBytes <= m_size) {
+		*pdwAudioBytes1 = dwBytes;
+
+		if (ppvAudioPtr2) {
+			*ppvAudioPtr2 = NULL;
+		}
+
+		if (pdwAudioBytes2) {
+			*pdwAudioBytes2 = 0;
+		}
+	}
+	else {
+		*pdwAudioBytes1 = m_size - dwOffset;
+
+		if (ppvAudioPtr2) {
+			*ppvAudioPtr2 = m_data;
+		}
+
+		if (pdwAudioBytes2) {
+			*pdwAudioBytes2 = dwBytes - (m_size - dwOffset);
+		}
+	}
+
+	return DS_OK;
 }
 
 HRESULT DirectSoundBufferImpl::Unlock(LPVOID pvAudioPtr1, DWORD dwAudioBytes1, LPVOID pvAudioPtr2, DWORD dwAudioBytes2)
@@ -505,11 +556,18 @@ HRESULT DirectSoundBufferImpl::SetFormat(LPCWAVEFORMATEX pcfxFormat)
 
 HRESULT DirectSoundBufferImpl::SetVolume(LONG lVolume)
 {
+	ma_sound_set_volume(&m_sound, VolumeToLinear(lVolume));
 	return DS_OK;
 }
 
 HRESULT DirectSoundBufferImpl::SetFrequency(DWORD dwFrequency)
 {
+	if (dwFrequency == DSBFREQUENCY_ORIGINAL) {
+		dwFrequency = m_format.nSamplesPerSec;
+	}
+
+	m_frequency = dwFrequency;
+	ma_sound_set_pitch(&m_sound, FrequencyToPitch(dwFrequency, m_format.nSamplesPerSec));
 	return DS_OK;
 }
 
