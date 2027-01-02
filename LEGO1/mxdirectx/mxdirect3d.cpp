@@ -1,7 +1,13 @@
 #include "mxdirect3d.h"
 
 #include <assert.h>
+#include "decomp_pad.h"
 
+DECOMP_PAD(Mxdirect3d, 0, 9, 2)
+
+DECOMP_SIZE_ASSERT(MxAssignedDevice, 0xe4)
+DECOMP_SIZE_ASSERT(DeviceModesInfo, 0x17c)
+DECOMP_SIZE_ASSERT(DeviceModesInfo::Mode, 0x0c)
 DECOMP_SIZE_ASSERT(MxDirect3D, 0x894)
 
 #if !defined(MXDIRECTX_FOR_CONFIG)
@@ -303,6 +309,23 @@ BOOL MxDirect3D::SetDevice(MxDeviceEnumerate& p_deviceEnumerate, MxDriver* p_dri
 	}
 	else {
 		return TRUE;
+	}
+}
+
+// FUNCTION: LEGO1 0x1009b8b0
+// FUNCTION: BETA10 0x1011c05e
+MxAssignedDevice::MxAssignedDevice()
+{
+	memset(this, 0, sizeof(*this));
+}
+
+// FUNCTION: LEGO1 0x1009b8d0
+// FUNCTION: BETA10 0x1011c08a
+MxAssignedDevice::~MxAssignedDevice()
+{
+	if (m_deviceInfo) {
+		delete m_deviceInfo;
+		m_deviceInfo = NULL;
 	}
 }
 

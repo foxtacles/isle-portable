@@ -1,7 +1,14 @@
 #include "modeldb.h"
 
+#include "tgl/tglvector.h"
+
+#include "realtime/matrix4d.inl.h"
+
 #include <assert.h>
 #include <stdlib.h>
+#include "decomp_pad.h"
+
+DECOMP_PAD(Modeldb, 1, 4, 3)
 
 DECOMP_SIZE_ASSERT(ModelDbWorld, 0x18)
 DECOMP_SIZE_ASSERT(ModelDbPart, 0x18)
@@ -247,6 +254,35 @@ MxResult ReadModelDbWorlds(SDL_IOStream* dbf, ModelDbWorld*& newworld, MxS32& p_
 	p_numWorlds = numWorlds;
 	return SUCCESS;
 }
+
+// FUNCTION: BETA10 0x100e62aa
+void DumpModelDbWorlds(FILE* p_file, ModelDbWorld* p_worlds, MxS32 p_numWorlds)
+{
+	fprintf(p_file, "%d\n", p_numWorlds);
+
+	for (MxS32 i = 0; i < p_numWorlds; i++) {
+		fprintf(p_file, "%s\n", p_worlds[i].m_worldName);
+
+		MxS32 numParts = p_worlds[i].m_partlist->GetNumElements();
+		fprintf(p_file, "%d\n", numParts);
+
+		ModelDbPartListCursor cursor(p_worlds[i].m_partlist);
+		ModelDbPart* part;
+
+		while (cursor.Next(part)) {
+			part->Dump(p_file);
+		}
+
+		fprintf(p_file, "%d\n", p_worlds[i].m_numModels);
+
+		ModelDbModel* models = p_worlds[i].m_modarr;
+		for (MxS32 j = 0; j < p_worlds[i].m_numModels; j++) {
+			models[j].Dump(p_file);
+		}
+	}
+}
+
+DECOMP_PAD(ModeldbFreeModelDbWorlds, 0, 1, 7)
 
 // FUNCTION: LEGO1 0x10028080
 // FUNCTION: BETA10 0x100e6431

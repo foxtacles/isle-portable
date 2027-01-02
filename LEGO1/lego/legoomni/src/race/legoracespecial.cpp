@@ -1,3 +1,6 @@
+#include "decomp_pad.h"
+DECOMP_PAD(LegoracespecialFrontOfTheHeaders, 0, 4, 9)
+
 #include "legoracespecial.h"
 
 #include "geom/legowegedge.h"
@@ -9,6 +12,8 @@
 #include "mxvariabletable.h"
 
 #include <vec.h>
+
+DECOMP_PAD(Legoracespecial, 1, 5, 3)
 
 // File name verified by BETA10 0x100cedf7
 
@@ -106,7 +111,10 @@ MxS32 LegoCarRaceActor::HandleJump(LegoPathBoundary* p_boundary, LegoEdge* p_edg
 	Mx3DPointFloat targetPosition;
 	Mx3DPointFloat destEdgeUnknownVector;
 	Mx3DPointFloat targetDirection;
-	MxS32 i;
+
+	// variable names verified by BETA10
+	Vector3* v1 = NULL;
+	Vector3* v2 = NULL;
 
 	if (m_actorState == c_ready) {
 		m_boundary = NULL;
@@ -153,9 +161,8 @@ MxS32 LegoCarRaceActor::HandleJump(LegoPathBoundary* p_boundary, LegoEdge* p_edg
 				m_destScale = 0.5f;
 			}
 
-			// variable names verified by BETA10
-			Vector3* v1 = m_destEdge->CCWVertex(*m_boundary);
-			Vector3* v2 = m_destEdge->CWVertex(*m_boundary);
+			v1 = m_destEdge->CCWVertex(*m_boundary);
+			v2 = m_destEdge->CWVertex(*m_boundary);
 			assert(v1 && v2);
 
 			LERP3(targetPosition, *v1, *v2, m_destScale);
@@ -174,10 +181,7 @@ MxS32 LegoCarRaceActor::HandleJump(LegoPathBoundary* p_boundary, LegoEdge* p_edg
 			worldDirection *= 5.0f;
 			targetDirection *= 5.0f;
 
-			MxResult callResult =
-				SetSpline(Vector3(m_roi->GetWorldPosition()), worldDirection, targetPosition, targetDirection);
-
-			if (callResult) {
+			if (SetSpline(Vector3(m_roi->GetWorldPosition()), worldDirection, targetPosition, targetDirection)) {
 				m_traveledDistance = 0;
 				return 0;
 			}
@@ -191,7 +195,7 @@ MxS32 LegoCarRaceActor::HandleJump(LegoPathBoundary* p_boundary, LegoEdge* p_edg
 		}
 		else {
 			// This `for` loop does not exist in BETA10
-			for (i = 0; i < 10; i++) {
+			for (MxS32 i = 0; i < 10; i++) {
 				if (LegoPathController::GetControlEdgeB(i) == p_edge &&
 					LegoPathController::GetControlBoundaryB(i) == m_boundary) {
 					return 0;
@@ -202,6 +206,8 @@ MxS32 LegoCarRaceActor::HandleJump(LegoPathBoundary* p_boundary, LegoEdge* p_edg
 		}
 	}
 }
+
+DECOMP_PAD_CALLS(LegoracespecialSwitchBoundary, 0, 2)
 
 // FUNCTION: LEGO1 0x10080b40
 // FUNCTION: BETA10 0x100cdb3c
@@ -408,6 +414,8 @@ void LegoJetskiRaceActor::Animate(float p_time)
 	}
 }
 
+DECOMP_PAD_CALLS(LegoracespecialCheckPresenterAndActorIntersections, 1, 9)
+
 // FUNCTION: LEGO1 0x10081840
 // FUNCTION: BETA10 0x100cf680
 MxU32 LegoCarRaceActor::CheckPresenterAndActorIntersections(
@@ -419,9 +427,6 @@ MxU32 LegoCarRaceActor::CheckPresenterAndActorIntersections(
 	Vector3& p_intersectionPoint
 )
 {
-	// STRING: LEGO1 0x100f7af4
-	const char* str_rcdor = "rcdor";
-
 	LegoAnimPresenterSet& presenters = p_boundary->GetPresenters();
 
 	for (LegoAnimPresenterSet::iterator itap = presenters.begin(); itap != presenters.end(); itap++) {
@@ -434,79 +439,81 @@ MxU32 LegoCarRaceActor::CheckPresenterAndActorIntersections(
 	LegoPathActorSet lpas(plpas);
 
 	for (LegoPathActorSet::iterator itpa = lpas.begin(); itpa != lpas.end(); itpa++) {
-		if (plpas.end() != plpas.find(*itpa)) {
-			LegoPathActor* actor = *itpa;
+		if (plpas.find(*itpa) == plpas.end()) {
+			continue;
+		}
 
-			if (actor != this) {
-				LegoROI* roi = actor->GetROI();
+		LegoPathActor* actor = *itpa;
 
-				if (roi != NULL && (roi->GetVisibility() || actor->GetCameraFlag())) {
-					if (strncmp(roi->GetName(), str_rcdor, 5) == 0) {
-						const CompoundObject* co = roi->GetComp(); // name verified by BETA10 0x100cf8ba
+		if (actor == this) {
+			continue;
+		}
 
-						if (co) {
-							assert(co->size() == 2);
+		LegoROI* roi = actor->GetROI();
 
-							roi = (LegoROI*) co->front();
+		if (roi != NULL && (roi->GetVisibility() || actor->GetCameraFlag())) {
+			// STRING: LEGO1 0x100f7af4
+			if (strncmp(roi->GetName(), "rcdor", 5) == 0) {
+				const CompoundObject* co = roi->GetComp(); // name verified by BETA10 0x100cf8ba
 
-							if (roi->Intersect(
-									p_rayOrigin,
-									p_rayDirection,
-									p_rayLength,
-									p_radius,
-									p_intersectionPoint,
-									m_collideBox && actor->GetCollideBox()
-								)) {
-								HitActor(actor, TRUE);
+				if (co) {
+					assert(co->size() == 2);
 
-								if (actor->HitActor(this, FALSE) < 0) {
-									return 0;
-								}
-								else {
-									return 2;
-								}
-							}
+					roi = (LegoROI*) co->front();
 
-							roi = (LegoROI*) co->back();
+					if (roi->Intersect(
+							p_rayOrigin,
+							p_rayDirection,
+							p_rayLength,
+							p_radius,
+							p_intersectionPoint,
+							m_collideBox && actor->GetCollideBox()
+						)) {
+						HitActor(actor, TRUE);
 
-							if (roi->Intersect(
-									p_rayOrigin,
-									p_rayDirection,
-									p_rayLength,
-									p_radius,
-									p_intersectionPoint,
-									m_collideBox && actor->GetCollideBox()
-								)) {
-								HitActor(actor, TRUE);
-
-								if (actor->HitActor(this, FALSE) < 0) {
-									return 0;
-								}
-								else {
-									return 2;
-								}
-							}
+						if (actor->HitActor(this, FALSE) < 0) {
+							return 0;
 						}
-					}
-					else {
-						if (roi->Intersect(
-								p_rayOrigin,
-								p_rayDirection,
-								p_rayLength,
-								p_radius,
-								p_intersectionPoint,
-								m_collideBox && actor->GetCollideBox()
-							)) {
-							HitActor(actor, TRUE);
 
-							if (actor->HitActor(this, FALSE) < 0) {
-								return 0;
-							}
-							else {
-								return 2;
-							}
-						}
+						return 2;
 					}
+
+					roi = (LegoROI*) co->back();
+
+					if (roi->Intersect(
+							p_rayOrigin,
+							p_rayDirection,
+							p_rayLength,
+							p_radius,
+							p_intersectionPoint,
+							m_collideBox && actor->GetCollideBox()
+						)) {
+						HitActor(actor, TRUE);
+
+						if (actor->HitActor(this, FALSE) < 0) {
+							return 0;
+						}
+
+						return 2;
+					}
+				}
+			}
+			else {
+				if (roi->Intersect(
+						p_rayOrigin,
+						p_rayDirection,
+						p_rayLength,
+						p_radius,
+						p_intersectionPoint,
+						m_collideBox && actor->GetCollideBox()
+					)) {
+					HitActor(actor, TRUE);
+
+					if (actor->HitActor(this, FALSE) < 0) {
+						return 0;
+					}
+
+					return 2;
 				}
 			}
 		}
@@ -568,3 +575,5 @@ MxU32 LegoJetskiRaceActor::CheckPresenterAndActorIntersections(
 
 	return 0;
 }
+
+DECOMP_PAD(LegoracespecialEnd, 0, 2, 2)

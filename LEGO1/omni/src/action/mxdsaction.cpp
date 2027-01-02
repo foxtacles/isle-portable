@@ -1,3 +1,6 @@
+#include "decomp_pad.h"
+DECOMP_PAD(MxdsactionFront, 0, 1, 0)
+
 #include "mxdsaction.h"
 
 #include "mxmisc.h"
@@ -28,41 +31,6 @@ MxDSAction::MxDSAction()
 	m_unk0x88 = 0;
 	m_origin = NULL;
 	m_timeStarted = INT_MIN;
-}
-
-// FUNCTION: LEGO1 0x100ad940
-// FUNCTION: BETA10 0x1012bc50
-MxLong MxDSAction::GetDuration()
-{
-	return m_duration;
-}
-
-// FUNCTION: LEGO1 0x100ad950
-// FUNCTION: BETA10 0x1012bc90
-void MxDSAction::SetDuration(MxLong p_duration)
-{
-	m_duration = p_duration;
-}
-
-// FUNCTION: LEGO1 0x100ad960
-// FUNCTION: BETA10 0x1012bcc0
-MxBool MxDSAction::HasId(MxU32 p_objectId)
-{
-	return m_objectId == p_objectId;
-}
-
-// FUNCTION: LEGO1 0x100ada40
-// FUNCTION: BETA10 0x1012bdf0
-void MxDSAction::SetTimeStarted(MxLong p_timeStarted)
-{
-	m_timeStarted = p_timeStarted;
-}
-
-// FUNCTION: LEGO1 0x100ada50
-// FUNCTION: BETA10 0x1012be20
-MxLong MxDSAction::GetTimeStarted()
-{
-	return m_timeStarted;
 }
 
 // FUNCTION: LEGO1 0x100ada80

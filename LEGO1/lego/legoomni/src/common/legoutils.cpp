@@ -1,3 +1,6 @@
+#include "decomp_pad.h"
+DECOMP_PAD(LegoutilsFront, 5, 1, 0)
+
 #include "legoutils.h"
 
 #include "3dmanager/lego3dmanager.h"
@@ -145,6 +148,26 @@ MxBool TransformWorldToScreen(const MxFloat p_world[3], MxFloat p_screen[4])
 	return TRUE;
 }
 
+// FUNCTION: BETA10 0x100d3918
+MxU32 Factorial(MxU32 p_n)
+{
+	MxU32 result = 1;
+
+	if (p_n) {
+		for (MxU32 i = p_n; i > 1; i--) {
+			result *= i;
+		}
+	}
+
+	return result;
+}
+
+// FUNCTION: BETA10 0x100d3966
+MxBool IsSameDirection(const Vector3& p_a, const Vector3& p_b)
+{
+	return p_a.Dot(p_b, p_a) >= 0.0f;
+}
+
 // FUNCTION: LEGO1 0x1003df90
 // FUNCTION: BETA10 0x100d39a3
 MxS16 CountTotalTreeNodes(LegoTreeNode* p_node)
@@ -157,6 +180,8 @@ MxS16 CountTotalTreeNodes(LegoTreeNode* p_node)
 
 	return result;
 }
+
+DECOMP_PAD(LegoutilsGetTreeNode, 0, 1, 6)
 
 // FUNCTION: LEGO1 0x1003dfd0
 // FUNCTION: BETA10 0x100d3a09
@@ -690,7 +715,7 @@ MxBool CanExit()
 		GameState()->m_currentArea != LegoGameState::e_polidoor) {
 		if (UserActor() == NULL || !UserActor()->IsA("TowTrack")) {
 			if (UserActor() == NULL || !UserActor()->IsA("Ambulance")) {
-				MxU32 mission = act1State->GetState();
+				MxU32 mission = act1State->m_state;
 
 				if (mission != Act1State::e_ambulance && mission != Act1State::e_towtrack &&
 					mission != Act1State::e_pizza) {
@@ -892,6 +917,8 @@ void LoadFromNamedTexture(LegoNamedTexture* p_namedTexture)
 		textureInfo->LoadBits(p_namedTexture->GetTexture()->GetImage()->GetBits());
 	}
 }
+
+DECOMP_PAD(LegoutilsEnd, 0, 1, 3)
 
 void EmitGameEvent(GameEvent p_event, void* p_data)
 {

@@ -1,3 +1,5 @@
+#include "decomp_pad.h"
+
 #include "mxtransitionmanager.h"
 
 #include "legoinputmanager.h"
@@ -18,6 +20,8 @@
 #endif
 #include <miniwin/miniwind3d.h>
 #include <vector>
+
+DECOMP_PAD(Mxtransitionmanager, 3, 0, 2)
 
 DECOMP_SIZE_ASSERT(MxTransitionManager, 0x900)
 
@@ -701,6 +705,8 @@ void MxTransitionManager::SetupCopyRect(LPDDSURFACEDESC p_ddsc)
 		);
 	}
 }
+
+DECOMP_PAD(MxtransitionmanagerEnd, 0, 1, 6)
 
 void MxTransitionManager::configureMxTransitionManager(TransitionType p_transitionManagerConfig)
 {

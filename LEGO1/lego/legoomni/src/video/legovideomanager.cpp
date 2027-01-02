@@ -8,8 +8,6 @@
 #include "mxdirectx/mxdirect3d.h"
 #include "mxdirectx/mxstopwatch.h"
 #include "mxdisplaysurface.h"
-#include "realtime/matrix4d.inl.h"
-#include "realtime/vectorlength.inl.h"
 #include "mxgeometry/mxmatrix.h"
 #include "mxmisc.h"
 #include "mxpalette.h"
@@ -20,9 +18,11 @@
 #include "roi/legoroi.h"
 #include "tgl/d3drm/tglimpl.h"
 #include "viewmanager/viewroi.h"
+#include "realtime/vector4d.inl.h"
 
 #include <assert.h>
 #include <stdio.h>
+#include "decomp_pad.h"
 
 DECOMP_SIZE_ASSERT(LegoVideoManager, 0x590)
 DECOMP_SIZE_ASSERT(MxStopWatch, 0x18)
@@ -388,6 +388,7 @@ MxResult LegoVideoManager::Tickle()
 	return SUCCESS;
 }
 
+// FUNCTION: BETA10 0x100d9050
 inline void LegoVideoManager::DrawCursor()
 {
 	if (m_cursorX != m_cursorXCopy || m_cursorY != m_cursorYCopy) {
@@ -397,7 +398,7 @@ inline void LegoVideoManager::DrawCursor()
 		}
 	}
 
-	LPDIRECTDRAWSURFACE ddSurface2 = m_displaySurface->GetDirectDrawSurface2();
+	LPDIRECTDRAWSURFACE ddSurface2 = GetDisplaySurface()->GetDirectDrawSurface2();
 
 	if (!m_cursorSurface) {
 		return;
@@ -406,6 +407,8 @@ inline void LegoVideoManager::DrawCursor()
 	ddSurface2
 		->BltFast(m_cursorXCopy, m_cursorYCopy, m_cursorSurface, &m_cursorRect, DDBLTFAST_WAIT | DDBLTFAST_SRCCOLORKEY);
 }
+
+DECOMP_PAD(LegovideomanagerDrawFPS, 0, 0, 7)
 
 // FUNCTION: LEGO1 0x1007bbc0
 void LegoVideoManager::DrawFPS()
@@ -592,6 +595,7 @@ MxResult LegoVideoManager::ResetPalette(MxBool p_ignoreSkyColor)
 }
 
 // FUNCTION: LEGO1 0x1007c300
+// FUNCTION: BETA10 0x100d7433
 void LegoVideoManager::EnableFullScreenMovie(MxBool p_enable)
 {
 	EnableFullScreenMovie(p_enable, TRUE);

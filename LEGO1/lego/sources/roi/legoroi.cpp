@@ -1,10 +1,15 @@
-#include "realtime/vectorlength.inl.h"
+#include "legoroipad.h"
+
 #include "legoroi.h"
 
 #include "anim/legoanim.h"
 #include "legolod.h"
+#include "decomp_pad.h"
+DECOMP_PAD(LegoroiContainer, 2, 0, 1)
+
 #include "misc/legocontainer.h"
 #include "misc/legostorage.h"
+#include "mxgeometry/mxgeometry3d.inl.h"
 #include "mxgeometry/mxgeometry4d.h"
 #include "realtime/realtime.h"
 #include "shape/legobox.h"
@@ -69,6 +74,9 @@ void LegoROI::ReportError(const LegoChar* p_error, ...)
 	// No known implementation in any of the binaries.
 }
 
+DECOMP_PAD(LegoroiconfigureLegoROI, 0, 1, 4)
+DECOMP_PAD_CALLS(LegoroiconfigureLegoROI, 0, 9)
+
 // FUNCTION: LEGO1 0x100a81c0
 // FUNCTION: BETA10 0x101898d0
 void LegoROI::configureLegoROI(int p_roiConfig)
@@ -115,6 +123,8 @@ LegoROI::~LegoROI()
 	}
 }
 
+DECOMP_PAD(LegoroiRead, 0, 4, 0)
+
 // FUNCTION: LEGO1 0x100a84a0
 // FUNCTION: BETA10 0x10189b99
 LegoResult LegoROI::Read(
@@ -125,18 +135,16 @@ LegoResult LegoROI::Read(
 	LegoStorage* p_storage
 )
 {
-	LegoU32 offset;
 	LegoResult result = FAILURE;
-	LegoU32 numLODs, surplusLODs;
+	LegoU32 surplusLODs, length;
+	LegoU32 i, numLODs;
+	LegoU32 offset;
+	LegoChar *roiName, *textureName;
+	LegoU32 roiLength, numROIs;
 	LegoROI* roi;
 	LegoLOD* lod;
-	LegoU32 length, roiLength;
-	LegoChar *roiName, *textureName;
-	LegoTextureInfo* textureInfo;
-	ViewLODList* lodList;
-	LegoU32 numROIs;
-	LegoU32 i, j;
 	LegoSphere sphere;
+	ViewLODList* lodList;
 	LegoBox box;
 
 	m_parentROI = p_parentROI;
@@ -163,8 +171,12 @@ LegoResult LegoROI::Read(
 		goto done;
 	}
 
-	SET3(m_bounding_box.Min(), box.GetMin());
-	SET3(m_bounding_box.Max(), box.GetMax());
+	m_bounding_box.Min()[0] = box.GetMin().GetX();
+	m_bounding_box.Min()[1] = box.GetMin().GetY();
+	m_bounding_box.Min()[2] = box.GetMin().GetZ();
+	m_bounding_box.Max()[0] = box.GetMax().GetX();
+	m_bounding_box.Max()[1] = box.GetMax().GetY();
+	m_bounding_box.Max()[2] = box.GetMax().GetZ();
 
 	if (p_storage->Read(&length, sizeof(LegoU32)) != SUCCESS) {
 		goto done;
@@ -187,10 +199,9 @@ LegoResult LegoROI::Read(
 	}
 
 	if (m_sharedLodList) {
-		for (roiLength = strlen(m_name); roiLength; roiLength--) {
-			if (m_name[roiLength - 1] < '0' || m_name[roiLength - 1] > '9') {
-				break;
-			}
+		roiLength = strlen(m_name);
+		while (roiLength && m_name[roiLength - 1] >= '0' && m_name[roiLength - 1] <= '9') {
+			roiLength--;
 		}
 
 		roiName = new LegoChar[roiLength + 1];
@@ -201,7 +212,9 @@ LegoResult LegoROI::Read(
 		delete[] roiName;
 
 		if (lodList == NULL) {
-			assert(0);
+#ifdef BETA10
+			_RPT1(_CRT_ASSERT, "Shared part %s is not loaded", m_name);
+#endif
 			goto done;
 		}
 	}
@@ -246,6 +259,8 @@ LegoResult LegoROI::Read(
 			}
 
 			if ((lodList = p_viewLODListManager->Lookup(roiName))) {
+				LegoU32 j;
+
 				for (j = 0; g_alwaysLoadNames[j] != NULL; j++) {
 					if (!strcmpi(g_alwaysLoadNames[j], roiName)) {
 						break;
@@ -254,7 +269,8 @@ LegoResult LegoROI::Read(
 
 				if (g_alwaysLoadNames[j] != NULL) {
 					while (lodList->Size()) {
-						delete const_cast<ViewLOD*>(lodList->PopBack());
+						lod = (LegoLOD*) lodList->PopBack();
+						delete lod;
 					}
 
 					for (j = 0; j < numLODs; j++) {
@@ -307,9 +323,10 @@ LegoResult LegoROI::Read(
 
 	if (textureName != NULL) {
 		if (!strnicmp(textureName, "t_", 2)) {
-			textureInfo = p_textureContainer->Get(textureName + 2);
+			LegoTextureInfo* textureInfo = p_textureContainer->Get(textureName + 2);
 
 			if (textureInfo == NULL) {
+				assert(0);
 				goto done;
 			}
 
@@ -317,12 +334,14 @@ LegoResult LegoROI::Read(
 			SetLodColor(1.0F, 1.0F, 1.0F, 0.0F);
 		}
 		else {
-			LegoFloat red = 1.0F;
-			LegoFloat green = 0.0F;
-			LegoFloat blue = 1.0F;
-			LegoFloat alpha = 0.0F;
-			GetRGBAColor(textureName, red, green, blue, alpha);
-			SetLodColor(red, green, blue, alpha);
+			LegoFloat r = 1.0F;
+			LegoFloat g = 0.0F;
+			LegoFloat b = 1.0F;
+			LegoFloat a = 0.0F;
+			// DECOMP: Retail matches with the pointer. BETA10 has no such local.
+			LegoFloat* alpha = &a;
+			GetRGBAColor(textureName, r, g, b, *alpha);
+			SetLodColor(r, g, b, a);
 		}
 	}
 
@@ -350,6 +369,9 @@ done:
 	return result;
 }
 
+DECOMP_PAD(LegoroiCreateLocalTransform, 0, 7, 0)
+DECOMP_PAD_CALLS(LegoroiCreateLocalTransform, 1, 2)
+
 // FUNCTION: LEGO1 0x100a8cb0
 // FUNCTION: BETA10 0x1018a7e8
 LegoResult LegoROI::CreateLocalTransform(LegoAnimNodeData* p_data, LegoTime p_time, Matrix4& p_matrix)
@@ -363,18 +385,19 @@ LegoResult LegoROI::CreateLocalTransform(LegoAnimNodeData* p_data, LegoTime p_ti
 // FUNCTION: BETA10 0x1018a815
 LegoROI* LegoROI::FindChildROI(const LegoChar* p_name, LegoROI* p_roi)
 {
-	assert(p_name);
-	assert(p_roi);
-
 	LegoROI* roi;
 	CompoundObject::iterator it;
+
+	assert(p_roi);
+	assert(p_name);
+
 	const LegoChar* name = p_roi->GetName();
 
 	if (name != NULL && *name != '\0' && !strcmpi(name, p_name)) {
 		return p_roi;
 	}
 
-	CompoundObject* comp = p_roi->comp;
+	CompoundObject* comp = (CompoundObject*) p_roi->GetComp();
 	if (comp != NULL) {
 		for (it = comp->begin(); it != comp->end(); it++) {
 			roi = (LegoROI*) *it;
@@ -386,7 +409,8 @@ LegoROI* LegoROI::FindChildROI(const LegoChar* p_name, LegoROI* p_roi)
 		}
 
 		for (it = comp->begin(); it != comp->end(); it++) {
-			LegoROI* roi = FindChildROI(p_name, (LegoROI*) *it);
+			LegoROI* child = (LegoROI*) *it;
+			LegoROI* roi = FindChildROI(p_name, child);
 
 			if (roi != NULL) {
 				return roi;
@@ -407,6 +431,7 @@ LegoResult LegoROI::ApplyChildAnimationTransformation(
 )
 {
 	MxMatrix mat;
+	LegoU32 i;
 	LegoAnimNodeData* data = (LegoAnimNodeData*) p_node->GetData();
 	const LegoChar* name = data->GetName();
 	LegoROI* roi = FindChildROI(name, p_parentROI);
@@ -422,7 +447,7 @@ LegoResult LegoROI::ApplyChildAnimationTransformation(
 
 		roi->SetVisibility(data->GetVisibility(p_time));
 
-		for (LegoU32 i = 0; i < p_node->GetNumChildren(); i++) {
+		for (i = 0; i < p_node->GetNumChildren(); i++) {
 			ApplyChildAnimationTransformation(p_node->GetChild(i), roi->m_local2world, p_time, roi);
 		}
 	}
@@ -443,6 +468,7 @@ LegoResult LegoROI::ApplyChildAnimationTransformation(
 void LegoROI::ApplyAnimationTransformation(LegoTreeNode* p_node, Matrix4& p_matrix, LegoTime p_time, LegoROI** p_roiMap)
 {
 	MxMatrix mat;
+	LegoU32 i;
 
 	LegoAnimNodeData* data = (LegoAnimNodeData*) p_node->GetData();
 	CreateLocalTransform(data, p_time, mat);
@@ -452,10 +478,9 @@ void LegoROI::ApplyAnimationTransformation(LegoTreeNode* p_node, Matrix4& p_matr
 		roi->m_local2world.Product(mat, p_matrix);
 		roi->UpdateWorldData();
 
-		LegoBool visiblity = data->GetVisibility(p_time);
-		roi->SetVisibility(visiblity);
+		roi->SetVisibility(data->GetVisibility(p_time));
 
-		for (LegoU32 i = 0; i < p_node->GetNumChildren(); i++) {
+		for (i = 0; i < p_node->GetNumChildren(); i++) {
 			ApplyAnimationTransformation(p_node->GetChild(i), roi->m_local2world, p_time, p_roiMap);
 		}
 	}
@@ -463,7 +488,7 @@ void LegoROI::ApplyAnimationTransformation(LegoTreeNode* p_node, Matrix4& p_matr
 		MxMatrix local2world;
 		local2world.Product(mat, p_matrix);
 
-		for (LegoU32 i = 0; i < p_node->GetNumChildren(); i++) {
+		for (i = 0; i < p_node->GetNumChildren(); i++) {
 			ApplyAnimationTransformation(p_node->GetChild(i), local2world, p_time, p_roiMap);
 		}
 	}
@@ -474,6 +499,7 @@ void LegoROI::ApplyAnimationTransformation(LegoTreeNode* p_node, Matrix4& p_matr
 void LegoROI::ApplyTransform(LegoTreeNode* p_node, Matrix4& p_matrix, LegoTime p_time, LegoROI** p_roiMap)
 {
 	MxMatrix mat;
+	LegoU32 i;
 
 	LegoAnimNodeData* data = (LegoAnimNodeData*) p_node->GetData();
 	CreateLocalTransform(data, p_time, mat);
@@ -482,7 +508,7 @@ void LegoROI::ApplyTransform(LegoTreeNode* p_node, Matrix4& p_matrix, LegoTime p
 	if (roi != NULL) {
 		roi->m_local2world.Product(mat, p_matrix);
 
-		for (LegoU32 i = 0; i < p_node->GetNumChildren(); i++) {
+		for (i = 0; i < p_node->GetNumChildren(); i++) {
 			ApplyTransform(p_node->GetChild(i), roi->m_local2world, p_time, p_roiMap);
 		}
 	}
@@ -490,11 +516,13 @@ void LegoROI::ApplyTransform(LegoTreeNode* p_node, Matrix4& p_matrix, LegoTime p
 		MxMatrix local2world;
 		local2world.Product(mat, p_matrix);
 
-		for (LegoU32 i = 0; i < p_node->GetNumChildren(); i++) {
+		for (i = 0; i < p_node->GetNumChildren(); i++) {
 			ApplyTransform(p_node->GetChild(i), local2world, p_time, p_roiMap);
 		}
 	}
 }
+
+DECOMP_PAD(LegoroiSetFrame, 0, 1, 5)
 
 // FUNCTION: LEGO1 0x100a90f0
 // FUNCTION: BETA10 0x1018ada8
@@ -506,7 +534,8 @@ LegoResult LegoROI::SetFrame(LegoAnim* p_anim, LegoTime p_time)
 	mat = m_local2world;
 	mat.SetIdentity(); // this clears the matrix, assignment above is redundant
 
-	return ApplyChildAnimationTransformation(root, mat, p_time, this);
+	LegoResult result = ApplyChildAnimationTransformation(root, mat, p_time, this);
+	return result;
 }
 
 // FUNCTION: LEGO1 0x100a9170
@@ -515,6 +544,7 @@ LegoResult LegoROI::SetLodColor(LegoFloat p_red, LegoFloat p_green, LegoFloat p_
 {
 	LegoResult result = SUCCESS;
 	CompoundObject::iterator it;
+	LegoROI* roi;
 
 	int lodCount = GetLODCount();
 	for (LegoU32 i = 0; i < lodCount; i++) {
@@ -527,7 +557,9 @@ LegoResult LegoROI::SetLodColor(LegoFloat p_red, LegoFloat p_green, LegoFloat p_
 
 	if (comp != NULL) {
 		for (it = comp->begin(); it != comp->end(); it++) {
-			if (((LegoROI*) *it)->SetLodColor(p_red, p_green, p_blue, p_alpha) != SUCCESS) {
+			roi = (LegoROI*) *it;
+
+			if (roi->SetLodColor(p_red, p_green, p_blue, p_alpha) != SUCCESS) {
 				result = FAILURE;
 			}
 		}
@@ -542,6 +574,7 @@ LegoResult LegoROI::SetTextureInfo(LegoTextureInfo* p_textureInfo)
 {
 	LegoResult result = SUCCESS;
 	CompoundObject::iterator it;
+	LegoROI* roi;
 
 	int lodCount = GetLODCount();
 	for (LegoU32 i = 0; i < lodCount; i++) {
@@ -554,7 +587,9 @@ LegoResult LegoROI::SetTextureInfo(LegoTextureInfo* p_textureInfo)
 
 	if (comp != NULL) {
 		for (it = comp->begin(); it != comp->end(); it++) {
-			if (((LegoROI*) *it)->SetTextureInfo(p_textureInfo) != SUCCESS) {
+			roi = (LegoROI*) *it;
+
+			if (roi->SetTextureInfo(p_textureInfo) != SUCCESS) {
 				result = FAILURE;
 			}
 		}
@@ -604,8 +639,9 @@ LegoResult LegoROI::SetLodColor(const LegoChar* p_name)
 	if (ColorAliasLookup(p_name, red, green, blue, alpha)) {
 		return SetLodColor(red, green, blue, alpha);
 	}
-
-	return SUCCESS;
+	else {
+		return SUCCESS;
+	}
 }
 
 // FUNCTION: LEGO1 0x100a93b0
@@ -616,8 +652,9 @@ LegoResult LegoROI::SetColorByName(const LegoChar* p_name)
 	if (ColorAliasLookup(p_name, red, green, blue, alpha)) {
 		return SetColor(red, green, blue, alpha);
 	}
-
-	return 0;
+	else {
+		return SUCCESS;
+	}
 }
 
 // FUNCTION: LEGO1 0x100a9410
@@ -647,6 +684,7 @@ LegoU32 LegoROI::Intersect(
 		Vector3 boundingBoxCenter(&centerPoint[0]);
 
 		Mx3DPointFloat rayOrigin(p_rayOrigin);
+		float intersectionDistance;
 
 		boundingBoxMin = m_bounding_box.Min();
 		boundingBoxMax = m_bounding_box.Max();
@@ -668,7 +706,6 @@ LegoU32 LegoROI::Intersect(
 
 		p_intersectionPoint = m_local2world[3];
 
-		float intersectionDistance;
 		LegoS32 i;
 		for (i = 0; i < 6; i++) {
 			boxFacePlanes[i] = m_local2world[i % 3];
@@ -688,29 +725,34 @@ LegoU32 LegoROI::Intersect(
 		for (i = 0; i < 6; i++) {
 			intersectionDistance = p_rayDirection.Dot(p_rayDirection, boxFacePlanes[i]);
 
-			if (intersectionDistance >= 0.01 || intersectionDistance < -0.01) {
-				intersectionDistance =
-					-((boxFacePlanes[i][3] + rayOrigin.Dot(rayOrigin, boxFacePlanes[i])) / intersectionDistance);
+			if (intersectionDistance < 0.01 && intersectionDistance >= -0.01) {
+				continue;
+			}
 
-				if (intersectionDistance >= 0.0f && intersectionDistance <= p_rayLength) {
-					Mx3DPointFloat intersectionPoint(p_rayDirection);
-					intersectionPoint *= intersectionDistance;
-					intersectionPoint += rayOrigin;
+			intersectionDistance =
+				-((boxFacePlanes[i][3] + rayOrigin.Dot(rayOrigin, boxFacePlanes[i])) / intersectionDistance);
 
-					LegoS32 j;
-					for (j = 0; j < 6; j++) {
-						if (i != j && i - j != 3 && j - i != 3) {
-							if (boxFacePlanes[j][3] + intersectionPoint.Dot(intersectionPoint, boxFacePlanes[j]) <
-								0.0f) {
-								break;
-							}
-						}
-					}
+			if (intersectionDistance < 0.0f || intersectionDistance > p_rayLength) {
+				continue;
+			}
 
-					if (j == 6) {
-						return 1;
-					}
+			Mx3DPointFloat intersectionPoint(p_rayDirection);
+			intersectionPoint *= intersectionDistance;
+			intersectionPoint += rayOrigin;
+
+			LegoS32 j;
+			for (j = 0; j < 6; j++) {
+				if (i == j || i - j == 3 || j - i == 3) {
+					continue;
 				}
+
+				if (boxFacePlanes[j][3] + intersectionPoint.Dot(intersectionPoint, boxFacePlanes[j]) < 0.0f) {
+					break;
+				}
+			}
+
+			if (j == 6) {
+				return 1;
 			}
 		}
 
@@ -731,7 +773,6 @@ LegoU32 LegoROI::Intersect(
 		return 0;
 	}
 
-	distance = -1.0f;
 	float discriminant = (b * b) + (c * a * -4.0f);
 
 	if (discriminant < -0.001) {
@@ -804,14 +845,17 @@ LegoBool LegoROI::GetRGBAColor(const LegoChar* p_name, float& p_red, float& p_gr
 		return FALSE;
 	}
 
-	char p_updatedName[32];
-	if (g_colorOverride) {
-		if (g_colorOverride(p_name, p_updatedName, sizeof(p_updatedName))) {
-			p_name = p_updatedName;
-		}
+	char updatedName[32];
+	const LegoChar* name;
+
+	if (g_colorOverride && g_colorOverride(p_name, updatedName, sizeof(updatedName))) {
+		name = updatedName;
+	}
+	else {
+		name = p_name;
 	}
 
-	return ColorAliasLookup(p_name, p_red, p_green, p_blue, p_alpha);
+	return ColorAliasLookup(name, p_red, p_green, p_blue, p_alpha);
 }
 
 // FUNCTION: LEGO1 0x100a9c50
@@ -851,12 +895,14 @@ LegoBool LegoROI::GetPaletteEntries(const LegoChar* p_name, unsigned char* palet
 }
 
 // FUNCTION: LEGO1 0x100a9d30
+// FUNCTION: BETA10 0x1018bf02
 void LegoROI::SetColorOverride(ColorOverride p_colorOverride)
 {
 	g_colorOverride = p_colorOverride;
 }
 
 // FUNCTION: LEGO1 0x100a9d40
+// FUNCTION: BETA10 0x1018bf32
 void LegoROI::SetName(const LegoChar* p_name)
 {
 	if (m_name != NULL) {
@@ -879,8 +925,7 @@ void LegoROI::ClearMeshOffset()
 {
 	int lodCount = GetLODCount();
 	for (LegoS32 i = 0; i < lodCount; i++) {
-		LegoLOD* lod = (LegoLOD*) GetLOD(i);
-		lod->ClearMeshOffset();
+		((LegoLOD*) GetLOD(i))->ClearMeshOffset();
 	}
 }
 
@@ -890,36 +935,8 @@ void LegoROI::SetDisplayBB(int p_displayBB)
 	// Intentionally empty function
 }
 
-// FUNCTION: LEGO1 0x100a9eb0
-float ViewROI::IntrinsicImportance() const
-{
-	return .5;
-} // for now
-
-// FUNCTION: LEGO1 0x100a9ec0
-// FUNCTION: BETA10 0x1018c740
-Tgl::Group* ViewROI::GetGeometry()
-{
-	return geometry;
-}
-
-// FUNCTION: LEGO1 0x100a9ed0
-// FUNCTION: BETA10 0x1018c760
-const Tgl::Group* ViewROI::GetGeometry() const
-{
-	return geometry;
-}
-
-// FUNCTION: LEGO1 0x100a9ee0
-// FUNCTION: BETA10 0x1018c780
-void ViewROI::UpdateWorldDataWithTransformAndChildren(const Matrix4& parent2world)
-{
-	OrientableROI::UpdateWorldDataWithTransformAndChildren(parent2world);
-	SetGeometryTransformation();
-}
-
 // FUNCTION: BETA10 0x1018c7b0
-inline void ViewROI::SetGeometryTransformation()
+void ViewROI::SetGeometryTransformation()
 {
 	if (geometry) {
 		Tgl::FloatMatrix4 matrix;
@@ -929,42 +946,4 @@ inline void ViewROI::SetGeometryTransformation()
 	}
 }
 
-// FUNCTION: LEGO1 0x100a9fc0
-// FUNCTION: BETA10 0x1018cad0
-void ViewROI::UpdateWorldDataWithTransform(const Matrix4& p_transform)
-{
-	OrientableROI::UpdateWorldDataWithTransform(p_transform);
-	SetGeometryTransformation();
-}
-
-// FUNCTION: LEGO1 0x100aa0a0
-// FUNCTION: BETA10 0x1018cb00
-void ViewROI::SetLocal2WorldWithWorldDataUpdate(const Matrix4& p_transform)
-{
-	OrientableROI::SetLocal2WorldWithWorldDataUpdate(p_transform);
-	SetGeometryTransformation();
-}
-
-// FUNCTION: LEGO1 0x100aa180
-// FUNCTION: BETA10 0x1018cb30
-void ViewROI::UpdateWorldData()
-{
-	OrientableROI::UpdateWorldData();
-	SetGeometryTransformation();
-}
-
-// FUNCTION: LEGO1 0x100aa340
-// FUNCTION: BETA10 0x1018cca0
-float LegoROI::IntrinsicImportance() const
-{
-	return .5;
-}
-
-// FUNCTION: LEGO1 0x100aa350
-// FUNCTION: BETA10 0x1018ccc0
-void LegoROI::UpdateWorldBoundingVolumes()
-{
-	CalcWorldBoundingVolumes(m_sphere, m_local2world, m_world_bounding_box, m_world_bounding_sphere);
-}
-
-#include "realtime/matrix4d.inl.h"
+DECOMP_PAD(LegoroiEnd, 6, 1, 3)

@@ -13,6 +13,7 @@
 // VTABLE: BETA10 0x101c1ca8
 class MxOmniCreateParam : public MxParam {
 public:
+	MxOmniCreateParam();
 	LEGO1_EXPORT MxOmniCreateParam(
 		const char* p_mediaPath,
 		HWND p_windowHandle,
@@ -23,6 +24,7 @@ public:
 	// FUNCTION: BETA10 0x10092cb0
 	MxOmniCreateFlags& CreateFlags() { return this->m_createFlags; }
 
+	// FUNCTION: BETA10 0x10130e30
 	const MxString& GetMediaPath() const { return m_mediaPath; }
 
 	// FUNCTION: BETA10 0x10092c50

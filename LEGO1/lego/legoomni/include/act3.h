@@ -68,6 +68,7 @@ public:
 		e_badEnding = 3,
 	};
 
+	// FUNCTION: BETA10 0x10016dc2
 	Act3State() { m_state = Act3State::e_initial; }
 
 	// FUNCTION: LEGO1 0x1000e2f0
@@ -89,10 +90,6 @@ public:
 
 	// SYNTHETIC: LEGO1 0x1000e3c0
 	// Act3State::`scalar deleting destructor'
-
-	MxU32 GetState() { return m_state; }
-
-	// TODO: Most likely getters/setters are not used according to BETA.
 
 	MxU32 m_state; // 0x08
 };

@@ -25,6 +25,7 @@
 
 #include <assert.h>
 #include <stdio.h>
+#include "decomp_pad.h"
 
 DECOMP_SIZE_ASSERT(Ambulance, 0x184)
 DECOMP_SIZE_ASSERT(AmbulanceMissionState, 0x24)
@@ -73,6 +74,7 @@ MxResult Ambulance::Create(MxDSAction& p_dsAction)
 
 	if (result == SUCCESS) {
 		m_world = CurrentWorld();
+		assert(m_world);
 
 		if (m_world) {
 			m_world->Add(this);
@@ -84,6 +86,7 @@ MxResult Ambulance::Create(MxDSAction& p_dsAction)
 			m_state->m_state = AmbulanceMissionState::e_ready;
 			GameState()->RegisterState(m_state);
 		}
+		assert(m_state);
 	}
 
 	VariableTable()->SetVariable(g_varAMBULFUEL, "1.0");
@@ -91,6 +94,9 @@ MxResult Ambulance::Create(MxDSAction& p_dsAction)
 	m_time = Timer()->GetTime();
 	return result;
 }
+
+DECOMP_PAD(AmbulanceAnimate, 0, 1, 0)
+DECOMP_PAD_CALLS(AmbulanceAnimate, 3, 0)
 
 // FUNCTION: LEGO1 0x10036300
 void Ambulance::Animate(float p_time)
@@ -281,44 +287,37 @@ MxLong Ambulance::HandlePathStruct(LegoPathStructNotificationParam& p_param)
 	}
 
 	if (p_param.GetTrigger() == LegoPathStruct::c_camAnim && p_param.GetData() == 0x0b) {
-		if (m_atBeachTask != 0) {
-			if (m_atPoliceTask != 0) {
-				m_state->m_state = AmbulanceMissionState::e_prepareAmbulance;
+		if (m_atBeachTask != 0 && m_atPoliceTask != 0) {
+			m_state->m_state = AmbulanceMissionState::e_prepareAmbulance;
 
-				if (m_lastAction != IsleScript::c_noneIsle) {
-					InvokeAction(Extra::e_stop, *g_isleScript, m_lastAction, NULL);
-				}
-
-				Leave();
-				MxLong time = Timer()->GetTime() - m_state->m_startTime;
-
-				if (time < 300000) {
-					m_state->UpdateScore(LegoState::e_red, m_actorId);
-					PlayFinalAnimation(IsleScript::c_hho142cl_RunAnim);
-				}
-				else if (time < 400000) {
-					m_state->UpdateScore(LegoState::e_blue, m_actorId);
-					PlayFinalAnimation(IsleScript::c_hho143cl_RunAnim);
-				}
-				else {
-					m_state->UpdateScore(LegoState::e_yellow, m_actorId);
-					PlayFinalAnimation(IsleScript::c_hho144cl_RunAnim);
-				}
-
-				return 0;
+			if (m_lastAction != IsleScript::c_noneIsle) {
+				InvokeAction(Extra::e_stop, *g_isleScript, m_lastAction, NULL);
 			}
 
-			if (m_atBeachTask != 0) {
-				if (m_lastAction != IsleScript::c_noneIsle) {
-					InvokeAction(Extra::e_stop, *g_isleScript, m_lastAction, NULL);
-				}
+			Leave();
+			MxLong time = Timer()->GetTime() - m_state->m_startTime;
 
-				PlayAction(IsleScript::c_Avo916In_PlayWav);
-				return 0;
+			if (time < 300000) {
+				m_state->UpdateScore(LegoState::e_red, m_actorId);
+				PlayFinalAnimation(IsleScript::c_hho142cl_RunAnim);
+			}
+			else if (time < 400000) {
+				m_state->UpdateScore(LegoState::e_blue, m_actorId);
+				PlayFinalAnimation(IsleScript::c_hho143cl_RunAnim);
+			}
+			else {
+				m_state->UpdateScore(LegoState::e_yellow, m_actorId);
+				PlayFinalAnimation(IsleScript::c_hho144cl_RunAnim);
 			}
 		}
+		else if (m_atBeachTask != 0) {
+			if (m_lastAction != IsleScript::c_noneIsle) {
+				InvokeAction(Extra::e_stop, *g_isleScript, m_lastAction, NULL);
+			}
 
-		if (m_atPoliceTask != 0) {
+			PlayAction(IsleScript::c_Avo916In_PlayWav);
+		}
+		else if (m_atPoliceTask != 0) {
 			if (m_lastAction != IsleScript::c_noneIsle) {
 				InvokeAction(Extra::e_stop, *g_isleScript, m_lastAction, NULL);
 			}
@@ -371,6 +370,8 @@ MxLong Ambulance::HandlePathStruct(LegoPathStructNotificationParam& p_param)
 	return 0;
 }
 
+DECOMP_PAD_CALLS(AmbulanceHandleClick, 1, 8)
+
 // FUNCTION: LEGO1 0x10036ce0
 // FUNCTION: BETA10 0x10023506
 MxLong Ambulance::HandleClick()
@@ -379,11 +380,12 @@ MxLong Ambulance::HandleClick()
 		return 1;
 	}
 
-	if (((Act1State*) GameState()->GetState("Act1State"))->m_state != Act1State::e_ambulance) {
+	Act1State* act1State = (Act1State*) GameState()->GetState("Act1State");
+	assert(act1State);
+
+	if (act1State->m_state != Act1State::e_ambulance) {
 		return 1;
 	}
-
-	assert(m_state);
 
 	if (m_state->m_state == AmbulanceMissionState::e_prepareAmbulance) {
 		return 1;
@@ -417,6 +419,7 @@ MxLong Ambulance::HandleClick()
 // FUNCTION: BETA10 0x100236bb
 void Ambulance::Init()
 {
+	assert(m_state);
 	m_state->m_state = AmbulanceMissionState::e_prepareAmbulance;
 	PlayAnimation(IsleScript::c_hho027en_RunAnim);
 	m_lastAction = IsleScript::c_noneIsle;
@@ -659,6 +662,7 @@ void Ambulance::PlayAction(IsleScript::Script p_objectId)
 }
 
 // FUNCTION: LEGO1 0x100373a0
+// FUNCTION: BETA10 0x10023935
 AmbulanceMissionState::AmbulanceMissionState()
 {
 	m_state = AmbulanceMissionState::e_ready;
@@ -674,3 +678,5 @@ AmbulanceMissionState::AmbulanceMissionState()
 	m_niHighScore = 0;
 	m_laHighScore = 0;
 }
+
+DECOMP_PAD(AmbulanceEnd, 1, 4, 2)

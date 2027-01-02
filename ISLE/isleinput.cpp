@@ -2,8 +2,6 @@
 
 #include "isleinput.h"
 
-#include "realtime/matrix4d.inl.h"
-#include "realtime/vectorlength.inl.h"
 #include "realtime/orientableroi.h"
 
 #include "3dmanager/lego3dmanager.h"

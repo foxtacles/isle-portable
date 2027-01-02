@@ -4,8 +4,7 @@
 #include "roi/legoroi.h"
 
 #include "decomp.h"
-#include "realtime/matrix4d.inl.h"
-#include "realtime/vectorlength.inl.h"
+#include "mxgeometry/mxgeometry4d.h"
 #include "mxgeometry/mxmatrix.h"
 #include "mxtypes.h"
 
@@ -20,6 +19,7 @@ struct LegoTranInfo {
 		c_bit2 = 0x02
 	};
 
+	// FUNCTION: BETA10 0x100495c0
 	LegoTranInfo()
 	{
 		m_index = 0;
@@ -57,5 +57,8 @@ struct LegoTranInfo {
 	MxMatrix m_viewMatrix;            // 0x2c
 	MxU32 m_flags;                    // 0x74
 };
+
+// SYNTHETIC: BETA10 0x10049460
+// LegoTranInfo::`scalar deleting destructor'
 
 #endif // LEGOTRANINFO_H

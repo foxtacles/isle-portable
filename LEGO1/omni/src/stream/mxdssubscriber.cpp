@@ -1,6 +1,9 @@
 #include "mxdssubscriber.h"
 
 #include "mxstreamcontroller.h"
+#include "decomp_pad.h"
+
+DECOMP_PAD(Mxdssubscriber, 0, 2, 4)
 
 DECOMP_SIZE_ASSERT(MxDSSubscriber, 0x4c)
 DECOMP_SIZE_ASSERT(MxDSSubscriberList, 0x0c)
@@ -78,6 +81,7 @@ void MxDSSubscriber::DestroyData()
 }
 
 // FUNCTION: LEGO1 0x100b8150
+// FUNCTION: BETA10 0x10134a49
 MxResult MxDSSubscriber::AddData(MxStreamChunk* p_chunk, MxBool p_append)
 {
 	if (m_pendingChunkCursor) {
@@ -93,6 +97,7 @@ MxResult MxDSSubscriber::AddData(MxStreamChunk* p_chunk, MxBool p_append)
 }
 
 // FUNCTION: LEGO1 0x100b8250
+// FUNCTION: BETA10 0x10134aa0
 MxStreamChunk* MxDSSubscriber::PopData()
 {
 	MxStreamChunk* chunk = NULL;
@@ -110,6 +115,7 @@ MxStreamChunk* MxDSSubscriber::PopData()
 }
 
 // FUNCTION: LEGO1 0x100b8360
+// FUNCTION: BETA10 0x10134b00
 MxStreamChunk* MxDSSubscriber::PeekData()
 {
 	MxStreamChunk* chunk = NULL;

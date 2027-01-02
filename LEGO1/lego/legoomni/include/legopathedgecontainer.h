@@ -1,6 +1,7 @@
 #ifndef LEGOPATHEDGECONTAINER_H
 #define LEGOPATHEDGECONTAINER_H
 
+#include "geom/legowegedge.h"
 #include "realtime/vector3d.inl.h"
 #include "mxgeometry/mxgeometry3d.h"
 #include "mxstl/stlcompat.h"
@@ -29,6 +30,7 @@ struct LegoBoundaryEdge {
 
 // SIZE 0x10
 struct LegoBEWithMidpoint {
+	// FUNCTION: BETA10 0x100bd950
 	LegoBEWithMidpoint()
 	{
 		m_edge = NULL;

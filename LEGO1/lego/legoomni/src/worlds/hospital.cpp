@@ -22,6 +22,9 @@
 
 #include <SDL3/SDL_stdinc.h>
 #include <assert.h>
+#include "decomp_pad.h"
+
+DECOMP_PAD(Hospital, 0, 2, 4)
 
 DECOMP_SIZE_ASSERT(Hospital, 0x12c)
 DECOMP_SIZE_ASSERT(HospitalState, 0x18)
@@ -371,7 +374,7 @@ MxLong Hospital::HandleEndAction(MxEndActionNotificationParam& p_param)
 		m_hospitalState->m_state = HospitalState::e_beforeEnteringAmbulance;
 		act1State = (Act1State*) GameState()->GetState("Act1State");
 		assert(act1State);
-		act1State->SetState(Act1State::e_transitionToAmbulance);
+		act1State->m_state = Act1State::e_transitionToAmbulance;
 	case HospitalState::e_exitToFront:
 		if (m_exited == FALSE) {
 			m_exited = TRUE;

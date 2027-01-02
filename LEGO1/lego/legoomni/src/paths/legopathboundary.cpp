@@ -1,3 +1,6 @@
+#include "decomp_pad_large.h"
+DECOMP_PAD_LARGE(LegopathboundaryFront, 9, 9, 5, 8)
+
 #include "legopathboundary.h"
 
 #include "decomp.h"
@@ -14,6 +17,9 @@ LegoPathBoundary::LegoPathBoundary()
 {
 }
 
+DECOMP_PAD(LegopathboundaryDestroyLegoPathBoundary, 0, 8, 9)
+DECOMP_PAD_CALLS(LegopathboundaryDestroyLegoPathBoundary, 4, 3)
+
 // FUNCTION: LEGO1 0x10057260
 // FUNCTION: BETA10 0x100b140d
 LegoPathBoundary::~LegoPathBoundary()
@@ -25,6 +31,9 @@ LegoPathBoundary::~LegoPathBoundary()
 	m_actors.erase(m_actors.begin(), m_actors.end());
 }
 
+DECOMP_PAD(LegopathboundaryAddActor, 1, 5, 0)
+DECOMP_PAD_CALLS(LegopathboundaryAddActor, 8, 0)
+
 // FUNCTION: LEGO1 0x100573f0
 // FUNCTION: BETA10 0x100b1536
 MxResult LegoPathBoundary::AddActor(LegoPathActor* p_actor)
@@ -34,6 +43,8 @@ MxResult LegoPathBoundary::AddActor(LegoPathActor* p_actor)
 	return SUCCESS;
 }
 
+DECOMP_PAD_CALLS(LegopathboundaryRemoveActor, 1, 3)
+
 // FUNCTION: LEGO1 0x100574a0
 // FUNCTION: BETA10 0x100b156f
 MxResult LegoPathBoundary::RemoveActor(LegoPathActor* p_actor)
@@ -42,44 +53,53 @@ MxResult LegoPathBoundary::RemoveActor(LegoPathActor* p_actor)
 	return SUCCESS;
 }
 
+DECOMP_PAD(LegopathboundaryCheckAndCallPathTriggers, 0, 0, 8)
+DECOMP_PAD_CALLS(LegopathboundaryCheckAndCallPathTriggers, 0, 3)
+
 // FUNCTION: LEGO1 0x100575b0
 // FUNCTION: BETA10 0x100b1598
 void LegoPathBoundary::CheckAndCallPathTriggers(Vector3& p_from, Vector3& p_to, LegoPathActor* p_actor)
 {
 	Vector3* ccwV = NULL;
 
-	if (m_numTriggers > 0 && m_direction != NULL) {
-		ccwV = m_edges[0]->CCWVertex(*this);
-		Mx3DPointFloat v;
+	if (m_numTriggers <= 0 || m_direction == NULL) {
+		return;
+	}
 
-		v = p_from;
-		v -= *ccwV;
-		float dot1 = v.Dot(v, *m_direction);
+	assert(m_edges[0] && m_edges[0]->CCWVertex(*this));
+	ccwV = m_edges[0]->CCWVertex(*this);
+	Mx3DPointFloat v;
 
-		v = p_to;
-		v -= *ccwV;
-		float dot2 = v.Dot(v, *m_direction);
+	v = p_from;
+	v -= *ccwV;
+	float dot1 = v.Dot(v, *m_direction);
 
-		if (dot2 > dot1) {
-			for (MxS32 i = 0; i < m_numTriggers; i++) {
-				LegoPathStruct* s = m_pathTrigger[i].m_pathStruct;
+	v = p_to;
+	v -= *ccwV;
+	float dot2 = v.Dot(v, *m_direction);
 
-				if (m_pathTrigger[i].m_triggerLength >= dot1 && m_pathTrigger[i].m_triggerLength < dot2) {
-					s->HandleTrigger(p_actor, TRUE, m_pathTrigger[i].m_data);
-				}
+	MxS32 i;
+	if (dot2 > dot1) {
+		for (i = 0; i < m_numTriggers; i++) {
+			LegoPathStruct* s = m_pathTrigger[i].m_pathStruct;
+
+			if (m_pathTrigger[i].m_triggerLength >= dot1 && m_pathTrigger[i].m_triggerLength < dot2) {
+				s->HandleTrigger(p_actor, TRUE, m_pathTrigger[i].m_data);
 			}
 		}
-		else if (dot2 < dot1) {
-			for (MxS32 i = 0; i < m_numTriggers; i++) {
-				LegoPathStruct* s = m_pathTrigger[i].m_pathStruct;
+	}
+	else if (dot2 < dot1) {
+		for (i = 0; i < m_numTriggers; i++) {
+			LegoPathStruct* s = m_pathTrigger[i].m_pathStruct;
 
-				if (m_pathTrigger[i].m_triggerLength >= dot2 && m_pathTrigger[i].m_triggerLength < dot1) {
-					s->HandleTrigger(p_actor, FALSE, m_pathTrigger[i].m_data);
-				}
+			if (m_pathTrigger[i].m_triggerLength >= dot2 && m_pathTrigger[i].m_triggerLength < dot1) {
+				s->HandleTrigger(p_actor, FALSE, m_pathTrigger[i].m_data);
 			}
 		}
 	}
 }
+
+DECOMP_PAD_CALLS(LegopathboundarySwitchBoundary, 0, 4)
 
 // FUNCTION: LEGO1 0x10057720
 // FUNCTION: BETA10 0x100b17ef
@@ -90,9 +110,23 @@ void LegoPathBoundary::SwitchBoundary(
 	float& p_scale
 )
 {
+	assert(p_boundary && p_edge);
+
 	LegoOrientedEdge* e = p_edge;
 
-	if (p_edge->BETA_100b53b0(*p_boundary)) {
+	if (!p_edge->BETA_100b53b0(*p_boundary)) {
+		do {
+			p_edge = (LegoOrientedEdge*) p_edge->GetCounterclockwiseEdge(*p_boundary);
+		} while (!p_edge->GetMask0x03() && p_edge != e);
+
+		if (p_edge == e) {
+			p_edge = (LegoOrientedEdge*) p_edge->GetCounterclockwiseEdge(*p_boundary);
+			p_edge = (LegoOrientedEdge*) p_edge->GetCounterclockwiseEdge(*p_boundary);
+		}
+
+		p_scale = 1.0 - p_scale;
+	}
+	else {
 		LegoPathBoundary* newBoundary = (LegoPathBoundary*) p_edge->OtherFace(p_boundary);
 
 		if (newBoundary == NULL) {
@@ -160,23 +194,10 @@ void LegoPathBoundary::SwitchBoundary(
 			p_scale = 1.0 - p_scale;
 		}
 	}
-	else {
-		do {
-			p_edge = (LegoOrientedEdge*) p_edge->GetCounterclockwiseEdge(*p_boundary);
-
-			if (p_edge->GetMask0x03()) {
-				break;
-			}
-		} while (p_edge != e);
-
-		if (p_edge == e) {
-			p_edge = (LegoOrientedEdge*) p_edge->GetCounterclockwiseEdge(*p_boundary);
-			p_edge = (LegoOrientedEdge*) p_edge->GetCounterclockwiseEdge(*p_boundary);
-		}
-
-		p_scale = 1.0 - p_scale;
-	}
 }
+
+DECOMP_PAD(LegopathboundaryIntersect, 0, 1, 7)
+DECOMP_PAD_CALLS(LegopathboundaryIntersect, 0, 1)
 
 // FUNCTION: LEGO1 0x10057950
 // FUNCTION: BETA10 0x100b1adc
@@ -197,30 +218,34 @@ MxU32 LegoPathBoundary::Intersect(
 	for (MxS32 i = 0; i < m_numEdges; i++) {
 		LegoOrientedEdge* edge = (LegoOrientedEdge*) m_edges[i];
 
-		if (p_newPos.Dot(p_newPos, m_edgeNormals[i]) + m_edgeNormals[i][3] <= -1e-07) {
-			if (normalizedCalculated == FALSE) {
-				normalizedCalculated = TRUE;
-				direction = p_newPos;
-				direction -= p_oldPos;
+		if (p_newPos.Dot(p_newPos, m_edgeNormals[i]) + m_edgeNormals[i][3] > -1e-07) {
+			continue;
+		}
 
-				len = direction.LenSquared();
-				if (len <= 0.0f) {
-					return 0;
-				}
+		if (normalizedCalculated == FALSE) {
+			normalizedCalculated = TRUE;
+			direction = p_newPos;
+			direction -= p_oldPos;
 
-				len = sqrt(len);
-				direction /= len;
+			len = direction.LenSquared();
+			if (len <= 0.0f) {
+				return 0;
 			}
 
-			float dot = direction.Dot(direction, m_edgeNormals[i]);
-			if (dot != 0.0f) {
-				float hitDistance = (-m_edgeNormals[i][3] - p_oldPos.Dot(p_oldPos, m_edgeNormals[i])) / dot;
+			len = sqrt((double) len);
+			direction /= len;
+		}
 
-				if (hitDistance >= -0.001 && hitDistance <= len && (e == NULL || hitDistance < minHitDistance)) {
-					minHitDistance = hitDistance;
-					e = edge;
-				}
-			}
+		float dot = direction.Dot(direction, m_edgeNormals[i]);
+		if (dot == 0.0f) {
+			continue;
+		}
+
+		float hitDistance = (-m_edgeNormals[i][3] - p_oldPos.Dot(p_oldPos, m_edgeNormals[i])) / dot;
+
+		if (hitDistance >= -0.001 && hitDistance <= len && (e == NULL || hitDistance < minHitDistance)) {
+			minHitDistance = hitDistance;
+			e = edge;
 		}
 	}
 
@@ -252,21 +277,23 @@ MxU32 LegoPathBoundary::Intersect(
 				 cwEdge = (LegoOrientedEdge*) cwEdge->GetClockwiseEdge(*this)) {
 				cwEdge->GetFaceNormal(*this, candidateEdgeNormal);
 
-				if (candidateEdgeNormal.Dot(candidateEdgeNormal, edgeNormal) <= 0.9) {
-					break;
+				if (candidateEdgeNormal.Dot(candidateEdgeNormal, edgeNormal) > 0.9) {
+					Vector3* candidateStart = cwEdge->CWVertex(*this);
+					Mx3DPointFloat candidateToIntersection(p_intersectionPoint);
+					candidateToIntersection -= *candidateStart;
+
+					float candidateProjection =
+						candidateToIntersection.Dot(candidateToIntersection, candidateEdgeNormal);
+
+					if (candidateProjection > projection && candidateProjection < cwEdge->m_length) {
+						candidateEdge = cwEdge;
+						projection = candidateProjection;
+						edgeNormal = candidateEdgeNormal;
+						start = candidateStart;
+					}
 				}
-
-				Vector3* candidateStart = cwEdge->CWVertex(*this);
-				Mx3DPointFloat candidateToIntersection(p_intersectionPoint);
-				candidateToIntersection -= *candidateStart;
-
-				float candidateProjection = candidateToIntersection.Dot(candidateToIntersection, candidateEdgeNormal);
-
-				if (candidateProjection > projection && candidateProjection < cwEdge->m_length) {
-					candidateEdge = cwEdge;
-					projection = candidateProjection;
-					edgeNormal = candidateEdgeNormal;
-					start = candidateStart;
+				else {
+					break;
 				}
 			}
 		}
@@ -278,22 +305,23 @@ MxU32 LegoPathBoundary::Intersect(
 					 ccwEdge = (LegoOrientedEdge*) ccwEdge->GetCounterclockwiseEdge(*this)) {
 					ccwEdge->GetFaceNormal(*this, candidateEdgeNormal);
 
-					if (candidateEdgeNormal.Dot(candidateEdgeNormal, edgeNormal) <= 0.9) {
-						break;
+					if (candidateEdgeNormal.Dot(candidateEdgeNormal, edgeNormal) > 0.9) {
+						Vector3* candidateStart = ccwEdge->CWVertex(*this);
+						Mx3DPointFloat candidateToIntersection(p_intersectionPoint);
+						candidateToIntersection -= *candidateStart;
+
+						float candidateProjection =
+							candidateToIntersection.Dot(candidateToIntersection, candidateEdgeNormal);
+
+						if (candidateProjection < projection && candidateProjection >= 0.0f) {
+							candidateEdge = ccwEdge;
+							projection = candidateProjection;
+							edgeNormal = candidateEdgeNormal;
+							start = candidateStart;
+						}
 					}
-
-					Vector3* candidateStart = ccwEdge->CWVertex(*this);
-					Mx3DPointFloat candidateToIntersection(p_intersectionPoint);
-					candidateToIntersection -= *candidateStart;
-
-					float candidateProjection =
-						candidateToIntersection.Dot(candidateToIntersection, candidateEdgeNormal);
-
-					if (candidateProjection < projection && candidateProjection >= 0.0f) {
-						candidateEdge = ccwEdge;
-						projection = candidateProjection;
-						edgeNormal = candidateEdgeNormal;
-						start = candidateStart;
+					else {
+						break;
 					}
 				}
 			}
@@ -338,6 +366,9 @@ MxU32 LegoPathBoundary::Intersect(
 	return 0;
 }
 
+DECOMP_PAD(LegopathboundaryAddPresenterIfInRange, 0, 3, 7)
+DECOMP_PAD_CALLS(LegopathboundaryAddPresenterIfInRange, 0, 3)
+
 // FUNCTION: LEGO1 0x10057fe0
 // FUNCTION: BETA10 0x100b2220
 MxU32 LegoPathBoundary::AddPresenterIfInRange(LegoAnimPresenter* p_presenter)
@@ -348,15 +379,18 @@ MxU32 LegoPathBoundary::AddPresenterIfInRange(LegoAnimPresenter* p_presenter)
 	centerDistance -= p_presenter->m_centerPoint;
 
 	float len = centerDistance.LenSquared();
-	float radiusSquared = p_presenter->m_boundingRadius + m_boundingRadius;
+	float radius = p_presenter->m_boundingRadius + m_boundingRadius;
 
-	if (len > 0.001 && len > radiusSquared * radiusSquared) {
-		return 0;
+	if (len <= 0.001 || radius * radius >= len) {
+		m_presenters.insert(p_presenter);
+		return 1;
 	}
 
-	m_presenters.insert(p_presenter);
-	return 1;
+	return 0;
 }
+
+DECOMP_PAD(LegopathboundaryRemovePresenter, 0, 2, 2)
+DECOMP_PAD_CALLS(LegopathboundaryRemovePresenter, 0, 1)
 
 // FUNCTION: LEGO1 0x100586e0
 // FUNCTION: BETA10 0x100b22d1
@@ -382,10 +416,14 @@ MxU32 LegoPathBoundary::BETA_100b23bb(const Vector3& p_position, LegoOrientedEdg
 {
 	for (MxS32 i = 0; i < m_numEdges; i++) {
 		LegoOrientedEdge* edge = (LegoOrientedEdge*) m_edges[i];
+
 		if (edge->IsPointOnEdge(p_position)) {
 			p_edge = edge;
 			return TRUE;
 		}
 	}
+
 	return FALSE;
 }
+
+DECOMP_PAD(LegopathboundaryEnd, 0, 1, 1)

@@ -30,6 +30,8 @@ public:
 	} // vtable+0x04
 
 	LegoEventNotificationParam() : MxNotificationParam(c_notificationType0, NULL) {}
+
+	// FUNCTION: BETA10 0x1007d940
 	LegoEventNotificationParam(
 		NotificationId p_type,
 		MxCore* p_sender,
@@ -85,6 +87,7 @@ protected:
 // LegoEventNotificationParam::`scalar deleting destructor'
 
 // SYNTHETIC: LEGO1 0x100287e0
+// SYNTHETIC: BETA10 0x1007da90
 // LegoEventNotificationParam::~LegoEventNotificationParam
 
 #endif // LEGOEVENTNOTIFICATIONPARAM_H

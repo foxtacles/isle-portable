@@ -4,6 +4,9 @@
 
 #include <SDL3/SDL_log.h>
 #include <assert.h>
+#include "decomp_pad.h"
+
+DECOMP_PAD(Mxdirectdraw, 0, 1, 3)
 
 DECOMP_SIZE_ASSERT(MxDirectDraw, 0x880)
 

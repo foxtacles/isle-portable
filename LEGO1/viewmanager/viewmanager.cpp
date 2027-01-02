@@ -1,14 +1,13 @@
 #include "viewmanager.h"
 
-#include "realtime/matrix4d.inl.h"
-#include "realtime/vectorlength.inl.h"
-
 #include "mxdirectx/mxstopwatch.h"
 #include "tgl/d3drm/tglimpl.h"
-#include "viewlod.h"
-#include "viewlod.inl.h"
+#include "realtime/vector4d.inl.h"
 
 #include <vec.h>
+#include "decomp_pad.h"
+
+DECOMP_PAD(Viewmanager, 0, 0, 7)
 
 using namespace Tgl;
 DECOMP_SIZE_ASSERT(ViewManager, 0x1bc)
@@ -38,6 +37,18 @@ float g_viewDistance = 0.000125F;
 
 // GLOBAL: LEGO1 0x10101060
 float g_elapsedSeconds = 0;
+
+DECOMP_PAD(ViewmanagerDestroyViewLOD, 0, 0, 5)
+
+// FUNCTION: LEGO1 0x100a5e40
+// FUNCTION: BETA10 0x10171bdf
+ViewLOD::~ViewLOD()
+{
+	if (m_meshBuilder) {
+		delete m_meshBuilder;
+	}
+	// something else happens on BETA10 here
+}
 
 // FUNCTION: BETA10 0x10171f30
 inline undefined4 GetD3DRM_viewmanager(IDirect3DRM2*& d3drm, Tgl::Renderer* p_tglRenderer)
@@ -124,6 +135,7 @@ ViewManager::ViewManager(Tgl::Renderer* pRenderer, Tgl::Group* scene, const Orie
 }
 
 // FUNCTION: LEGO1 0x100a60c0
+// FUNCTION: BETA10 0x10172084
 ViewManager::~ViewManager()
 {
 	SetPOVSource(NULL);
@@ -306,7 +318,7 @@ void ViewManager::Remove(ViewROI* p_roi)
 			const CompoundObject* comp = p_roi->GetComp();
 
 			if (comp != NULL) {
-				for (CompoundObject::const_iterator it = comp->begin(); !(it == comp->end()); it++) {
+				for (CompoundObject::const_iterator it = comp->begin(); it != comp->end(); ++it) {
 					if (((ViewROI*) *it)->GetToken() >= 0) {
 						RemoveROIDetailFromScene((ViewROI*) *it);
 					}
@@ -338,13 +350,44 @@ void ViewManager::RemoveAll(ViewROI* p_roi)
 		const CompoundObject* comp = p_roi->GetComp();
 
 		if (comp != NULL) {
-			for (CompoundObject::const_iterator it = comp->begin(); !(it == comp->end()); it++) {
+			for (CompoundObject::const_iterator it = comp->begin(); it != comp->end(); ++it) {
 				if ((ViewROI*) *it != NULL) {
 					RemoveAll((ViewROI*) *it);
 				}
 			}
 		}
 	}
+}
+
+// FUNCTION: BETA10 0x10172be5
+inline int ViewManager::CalculateLODLevel(float p_maximumScale, float p_initialScale, ViewROI* from)
+{
+	int lodLevel;
+
+	assert(from);
+
+	if (GetFirstLODIndex(from) != 0) {
+		if (RealtimeView::GetUserMaxLOD() <= 5.0f && p_maximumScale < g_minLODThreshold) {
+			return 0;
+		}
+		else {
+			// LINE: BETA10 0x10172c4d
+			lodLevel = 1;
+		}
+	}
+	else {
+		lodLevel = 0;
+	}
+
+	for (float i = p_initialScale; lodLevel < g_maxLODLevels; lodLevel++) {
+		if (i >= p_maximumScale) {
+			break;
+		}
+
+		i *= g_LODScaleFactor;
+	}
+
+	return lodLevel;
 }
 
 // FUNCTION: LEGO1 0x100a65b0
@@ -357,60 +400,60 @@ void ViewManager::UpdateROIDetailBasedOnLOD(ViewROI* p_roi, int p_lodLevel)
 
 	int lodLevel = p_roi->GetToken();
 
-	if (lodLevel == p_lodLevel) {
-		return;
-	}
+	if (lodLevel != p_lodLevel) {
+		Tgl::Group* group = p_roi->GetGeometry();
+		Tgl::MeshBuilder* meshBuilder;
+		ViewLOD* new_lod;
+		Tgl::Result result;
 
-	Tgl::Group* group = p_roi->GetGeometry();
-	Tgl::MeshBuilder* meshBuilder;
-	ViewLOD* new_lod;
-	Tgl::Result result;
+		if (lodLevel < 0) {
+			new_lod = (ViewLOD*) p_roi->GetLOD(p_lodLevel);
+			assert(new_lod);
 
-	if (lodLevel < 0) {
-		new_lod = (ViewLOD*) p_roi->GetLOD(p_lodLevel);
-		assert(new_lod);
+			if (new_lod->GetFlags() & ViewLOD::c_hasMesh) {
+				result = scene->Add(group);
+				assert(Succeeded(result));
+				SetAppData(p_roi, reinterpret_cast<LPD3DRM_APPDATA>(p_roi));
+			}
+		}
+		else {
+			new_lod = (ViewLOD*) p_roi->GetLOD(lodLevel);
+
+			if (new_lod != NULL) {
+				meshBuilder = new_lod->GetMeshBuilder();
+
+				if (meshBuilder != NULL) {
+					result = group->Remove(meshBuilder);
+					assert(Succeeded(result));
+				}
+			}
+
+			new_lod = (ViewLOD*) p_roi->GetLOD(p_lodLevel);
+			assert(new_lod);
+		}
 
 		if (new_lod->GetFlags() & ViewLOD::c_hasMesh) {
-			result = scene->Add(group);
-			assert(Succeeded(result));
-			SetAppData(p_roi, reinterpret_cast<LPD3DRM_APPDATA>(p_roi));
-		}
-	}
-	else {
-		new_lod = (ViewLOD*) p_roi->GetLOD(lodLevel);
-
-		if (new_lod != NULL) {
 			meshBuilder = new_lod->GetMeshBuilder();
 
 			if (meshBuilder != NULL) {
-				result = group->Remove(meshBuilder);
+				result = group->Add(meshBuilder);
 				assert(Succeeded(result));
+				SetAppData(p_roi, reinterpret_cast<LPD3DRM_APPDATA>(p_roi));
+				p_roi->SetToken(p_lodLevel);
+				return;
 			}
 		}
 
-		new_lod = (ViewLOD*) p_roi->GetLOD(p_lodLevel);
-		assert(new_lod);
+		p_roi->SetToken(ViewROI::c_tokenUnset);
 	}
-
-	if (new_lod->GetFlags() & ViewLOD::c_hasMesh) {
-		meshBuilder = new_lod->GetMeshBuilder();
-
-		if (meshBuilder != NULL) {
-			result = group->Add(meshBuilder);
-			assert(Succeeded(result));
-			SetAppData(p_roi, reinterpret_cast<LPD3DRM_APPDATA>(p_roi));
-			p_roi->SetToken(p_lodLevel);
-			return;
-		}
-	}
-
-	p_roi->SetToken(ViewROI::c_tokenUnset);
 }
 
 // FUNCTION: LEGO1 0x100a66a0
 // FUNCTION: BETA10 0x101727c7
 void ViewManager::RemoveROIDetailFromScene(ViewROI* p_from)
 {
+	assert(p_from->GetToken() >= 0);
+
 	const ViewLOD* lod = (const ViewLOD*) p_from->GetLOD(p_from->GetToken());
 
 	if (lod != NULL) {
@@ -432,11 +475,13 @@ void ViewManager::RemoveROIDetailFromScene(ViewROI* p_from)
 	p_from->SetToken(ViewROI::c_tokenUnset);
 }
 
+DECOMP_PAD(ViewmanagerManageVisibilityAndDetailRecursively, 0, 0, 4)
+DECOMP_PAD_CALLS(ViewmanagerManageVisibilityAndDetailRecursively, 5, 9)
+
 // FUNCTION: LEGO1 0x100a66f0
 // FUNCTION: BETA10 0x1017297f
 void ViewManager::ManageVisibilityAndDetailRecursively(ViewROI* p_from, int p_lodLevel)
 {
-	float projectedSize;
 	assert(p_from);
 
 	if (!p_from->GetVisibility() && p_lodLevel != ViewROI::c_tokenInvisible) {
@@ -453,7 +498,7 @@ void ViewManager::ManageVisibilityAndDetailRecursively(ViewROI* p_from, int p_lo
 #else
 			if (p_from->GetWorldBoundingSphere().Radius() > 0.001F) {
 #endif
-				projectedSize = ProjectedSize(p_from->GetWorldBoundingSphere());
+				float projectedSize = ProjectedSize(p_from->GetWorldBoundingSphere());
 
 				if (RealtimeView::GetUserMaxLOD() <= 5.0f && projectedSize < seconds_allowed * g_viewDistance) {
 					if (p_from->GetToken() != ViewROI::c_tokenInvisible) {
@@ -476,26 +521,33 @@ void ViewManager::ManageVisibilityAndDetailRecursively(ViewROI* p_from, int p_lo
 			}
 
 			if (comp != NULL) {
-				for (CompoundObject::const_iterator it = comp->begin(); it != comp->end(); it++) {
+				for (CompoundObject::const_iterator it = comp->begin(); it != comp->end(); ++it) {
 					ManageVisibilityAndDetailRecursively((ViewROI*) *it, p_lodLevel);
 				}
 			}
+
+			return;
 		}
-		else if (comp == NULL) {
+
+		if (comp == NULL) {
 			if (p_from->GetLODs() != NULL && p_from->GetLODCount() > 0) {
 				UpdateROIDetailBasedOnLOD(p_from, p_lodLevel);
 			}
-		}
-		else {
-			p_from->SetToken(ViewROI::c_tokenUnset);
 
-			for (CompoundObject::const_iterator it = comp->begin(); it != comp->end(); it++) {
-				// LINE: BETA10 0x10172bbd
-				ManageVisibilityAndDetailRecursively((ViewROI*) *it, p_lodLevel);
-			}
+			return;
+		}
+
+		p_from->SetToken(ViewROI::c_tokenUnset);
+
+		for (CompoundObject::const_iterator it = comp->begin(); it != comp->end(); ++it) {
+			// LINE: BETA10 0x10172bbd
+			ManageVisibilityAndDetailRecursively((ViewROI*) *it, p_lodLevel);
 		}
 	}
 }
+
+DECOMP_PAD(ViewmanagerUpdate, 0, 7, 9)
+DECOMP_PAD_CALLS(ViewmanagerUpdate, 0, 5)
 
 // FUNCTION: LEGO1 0x100a6930
 void ViewManager::Update(float p_previousRenderTime, float)
@@ -574,37 +626,6 @@ inline int ViewManager::CalculateFrustumTransformations()
 	}
 }
 
-// FUNCTION: BETA10 0x10172be5
-inline int ViewManager::CalculateLODLevel(float p_maximumScale, float p_initialScale, ViewROI* from)
-{
-	int lodLevel;
-
-	assert(from);
-
-	if (GetFirstLODIndex(from) != 0) {
-		if (RealtimeView::GetUserMaxLOD() <= 5.0f && p_maximumScale < g_minLODThreshold) {
-			return 0;
-		}
-		else {
-			// LINE: BETA10 0x10172c4d
-			lodLevel = 1;
-		}
-	}
-	else {
-		lodLevel = 0;
-	}
-
-	for (float i = p_initialScale; lodLevel < g_maxLODLevels; lodLevel++) {
-		if (i >= p_maximumScale) {
-			break;
-		}
-
-		i = g_LODScaleFactor * i;
-	}
-
-	return lodLevel;
-}
-
 // FUNCTION: BETA10 0x10172cb0
 inline int ViewManager::GetFirstLODIndex(ViewROI* p_roi)
 {
@@ -638,6 +659,8 @@ inline int ViewManager::GetFirstLODIndex(ViewROI* p_roi)
 
 	return 0;
 }
+
+DECOMP_PAD(ViewmanagerUpdateViewTransformations, 0, 0, 8)
 
 // FUNCTION: LEGO1 0x100a6b90
 void ViewManager::UpdateViewTransformations()
@@ -681,20 +704,22 @@ void ViewManager::UpdateViewTransformations()
 }
 
 // FUNCTION: LEGO1 0x100a6d50
+// FUNCTION: BETA10 0x101738ee
 void ViewManager::SetResolution(int width, int height)
 {
-	flags |= c_bit3;
 	this->width = width;
 	this->height = height;
+	flags |= c_bit3;
 }
 
 // FUNCTION: LEGO1 0x100a6d70
+// FUNCTION: BETA10 0x1017392b
 void ViewManager::SetFrustrum(float fov, float front, float back)
 {
+	view_angle = fov * 0.017453292519944444;
 	this->front = front;
 	this->back = back;
 	flags |= c_bit3;
-	view_angle = fov * 0.017453292519944444;
 }
 
 // FUNCTION: LEGO1 0x100a6da0
@@ -771,12 +796,4 @@ ViewROI* ViewManager::Pick(Tgl::View* p_view, int x, int y)
 	}
 
 	return result;
-}
-
-ViewLOD::~ViewLOD()
-{
-	if (m_meshBuilder) {
-		delete m_meshBuilder;
-	}
-	// something else happens on BETA10 here
 }

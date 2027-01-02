@@ -1,3 +1,4 @@
+#include "mxdschunk.h"
 #include "legometerpresenter.h"
 
 #include "decomp.h"
@@ -9,10 +10,11 @@
 #include "mxvariabletable.h"
 
 #include "roi/legoroi.h"
-#include "realtime/matrix4d.inl.h"
-#include "realtime/vectorlength.inl.h"
 
 #include <assert.h>
+#include "decomp_pad.h"
+
+DECOMP_PAD(Legometerpresenter, 0, 0, 2)
 
 DECOMP_SIZE_ASSERT(LegoMeterPresenter, 0x94)
 

@@ -1,7 +1,9 @@
+#include "decomp_pad.h"
+DECOMP_PAD(LegopalettepresenterFront, 0, 0, 2)
+
 #include "legopalettepresenter.h"
 
 #include "legovideomanager.h"
-#include "realtime/matrix4d.inl.h"
 #include "misc.h"
 #include "misc/legostorage.h"
 #include "mxdsaction.h"

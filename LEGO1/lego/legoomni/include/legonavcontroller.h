@@ -40,6 +40,7 @@ public:
 	void SetTargets(int p_hPos, int p_vPos, MxBool p_accel);
 	void SetControlMax(int p_hMax, int p_vMax);
 	void SetToDefaultParams();
+	float UpdateLinearVel(float p_currentVel);
 	MxBool CalculateNewPosDir(
 		const Vector3& p_curPos,
 		const Vector3& p_curDir,
@@ -95,16 +96,24 @@ public:
 		SetToDefaultParams();
 	}
 
+	// FUNCTION: BETA10 0x100b0f10
 	MxFloat GetLinearVel() { return m_linearVel; }
+
 	MxFloat GetRotationalVel() { return m_rotationalVel; }
+
+	// FUNCTION: BETA10 0x10037240
 	MxFloat GetMaxLinearVel() { return m_maxLinearVel; }
+
 	MxFloat GetMaxLinearAccel() { return m_maxLinearAccel; }
 	MxFloat GetMaxLinearDeccel() { return m_maxLinearDeccel; }
+
+	// FUNCTION: BETA10 0x10035fa0
 	void ResetMaxLinearVel(MxFloat p_maxLinearVel)
 	{
 		m_maxLinearVel = p_maxLinearVel;
 		m_trackDefault = FALSE;
 	}
+
 	void ResetMaxLinearAccel(MxFloat p_maxLinearAccel)
 	{
 		m_maxLinearAccel = p_maxLinearAccel;

@@ -1,12 +1,17 @@
 #include "score.h"
 
 #include "ambulance.h"
+#include "pizza.h"
+#include "towtrack.h"
+#include "jetskirace.h"
 #include "carrace.h"
 #include "infoscor_actions.h"
 #include "jetski.h"
-#include "jetskirace.h"
 #include "jukebox.h"
 #include "jukebox_actions.h"
+#include "decomp_pad.h"
+DECOMP_PAD(ScoreControlManager, 0, 0, 7)
+
 #include "legocontrolmanager.h"
 #include "legogamestate.h"
 #include "legoinputmanager.h"
@@ -18,9 +23,7 @@
 #include "mxnotificationmanager.h"
 #include "mxnotificationparam.h"
 #include "mxtransitionmanager.h"
-#include "pizza.h"
 #include "scripts.h"
-#include "towtrack.h"
 
 DECOMP_SIZE_ASSERT(Score, 0x104)
 DECOMP_SIZE_ASSERT(ScoreState, 0x0c)
@@ -67,13 +70,13 @@ MxResult Score::Create(MxDSAction& p_dsAction)
 // FUNCTION: LEGO1 0x10001340
 void Score::DeleteScript()
 {
-	if (m_state->GetTutorialFlag()) {
+	if (m_state->m_playCubeTutorial) {
 		MxDSAction action;
 		action.SetObjectId(InfoscorScript::c_iicc31in_PlayWav);
 		action.SetAtomId(*g_infoscorScript);
 		action.SetInstance(-2);
 		DeleteObject(action);
-		m_state->SetTutorialFlag(FALSE);
+		m_state->m_playCubeTutorial = FALSE;
 	}
 }
 
@@ -130,7 +133,7 @@ MxLong Score::HandleEndAction(MxEndActionNotificationParam& p_param)
 			break;
 		case InfoscorScript::c_iicc31in_PlayWav:
 			PlayMusic(JukeboxScript::c_InformationCenter_Music);
-			m_state->SetTutorialFlag(FALSE);
+			m_state->m_playCubeTutorial = FALSE;
 			break;
 		}
 	}
@@ -149,7 +152,7 @@ void Score::ReadyWorld()
 	action.SetNotificationObject(this);
 	Start(&action);
 
-	if (m_state->GetTutorialFlag()) {
+	if (m_state->m_playCubeTutorial) {
 		MxDSAction action;
 		action.SetObjectId(InfoscorScript::c_iicc31in_PlayWav);
 		action.SetAtomId(*g_infoscorScript);

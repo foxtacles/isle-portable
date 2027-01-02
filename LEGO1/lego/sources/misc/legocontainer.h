@@ -23,26 +23,14 @@ class LegoContainerInfo : public map<const char*, T*, LegoContainerInfoComparato
 // SIZE 0x18
 template <class T>
 class LegoContainer {
+protected:
+	LegoBool m_ownership;       // 0x04
+	LegoContainerInfo<T> m_map; // 0x08
+
 public:
 	LegoContainer() { m_ownership = TRUE; }
 
-	virtual ~LegoContainer()
-	{
-#ifdef COMPAT_MODE
-		typename LegoContainerInfo<T>::iterator it;
-#else
-		LegoContainerInfo<T>::iterator it;
-#endif
-		for (it = m_map.begin(); it != m_map.end(); it++) {
-			// DECOMP: Use of const_cast here matches ~ViewLODListManager from 96 source.
-			const char* const& key = (*it).first;
-			delete[] const_cast<char*>(key);
-
-			if (m_ownership) {
-				delete (*it).second;
-			}
-		}
-	}
+	virtual ~LegoContainer();
 
 	void Clear()
 	{
@@ -100,11 +88,26 @@ public:
 	}
 
 	void SetOwnership(LegoBool p_ownership) { m_ownership = p_ownership; }
-
-protected:
-	LegoBool m_ownership;       // 0x04
-	LegoContainerInfo<T> m_map; // 0x08
 };
+
+template <class T>
+LegoContainer<T>::~LegoContainer()
+{
+#ifdef COMPAT_MODE
+	typename LegoContainerInfo<T>::iterator it;
+#else
+	LegoContainerInfo<T>::iterator it;
+#endif
+	for (it = m_map.begin(); it != m_map.end(); it++) {
+		// DECOMP: Use of const_cast here matches ~ViewLODListManager from 96 source.
+		const char* const& key = (*it).first;
+		delete[] const_cast<char*>(key);
+
+		if (m_ownership) {
+			delete (*it).second;
+		}
+	}
+}
 
 // VTABLE: LEGO1 0x100d86d4
 // class LegoContainer<LegoTextureInfo>

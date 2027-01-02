@@ -81,7 +81,7 @@ bool CharacterCustomizer::SwitchColor(
 		p_partIndex = c_infogronPart;
 	}
 
-	if (!(g_actorLODs[p_partIndex + 1].m_flags & LegoActorLOD::c_useColor)) {
+	if (!g_actorLODs[p_partIndex].m_useColor) {
 		return false;
 	}
 
@@ -100,7 +100,7 @@ bool CharacterCustomizer::SwitchColor(
 		return true;
 	}
 
-	LegoROI* targetROI = FindChildROI(p_rootROI, g_actorLODs[p_partIndex + 1].m_name);
+	LegoROI* targetROI = FindChildROI(p_rootROI, g_actorLODs[p_partIndex].m_name);
 	if (!targetROI) {
 		return false;
 	}
@@ -189,7 +189,7 @@ void CharacterCustomizer::ApplyChange(
 int CharacterCustomizer::MapClickedPartIndex(const char* p_partName)
 {
 	for (int i = 0; i < COLORABLE_PARTS_COUNT; i++) {
-		if (!SDL_strcasecmp(p_partName, g_actorLODs[i + 1].m_name)) {
+		if (!SDL_strcasecmp(p_partName, g_actorLODs[i].m_name)) {
 			return i;
 		}
 	}
@@ -209,11 +209,11 @@ void CharacterCustomizer::ApplyFullState(LegoROI* p_rootROI, uint8_t p_actorInfo
 	for (int i = 0; i < (int) sizeOfArray(colorableParts); i++) {
 		int partIndex = colorableParts[i];
 
-		if (!(g_actorLODs[partIndex + 1].m_flags & LegoActorLOD::c_useColor)) {
+		if (!g_actorLODs[partIndex].m_useColor) {
 			continue;
 		}
 
-		LegoROI* childROI = FindChildROI(p_rootROI, g_actorLODs[partIndex + 1].m_name);
+		LegoROI* childROI = FindChildROI(p_rootROI, g_actorLODs[partIndex].m_name);
 		if (!childROI) {
 			continue;
 		}

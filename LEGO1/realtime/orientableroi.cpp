@@ -1,15 +1,18 @@
-#include "realtime/matrix4d.inl.h"
-#include "realtime/vectorlength.inl.h"
 #include "orientableroi.h"
 
 #include "decomp.h"
 #include "realtime.h"
+#include "realtime/vector4d.inl.h"
 
 #include <vec.h>
+#include "decomp_pad.h"
 
 DECOMP_SIZE_ASSERT(OrientableROI, 0xdc)
 
+DECOMP_PAD(OrientableroiOrientableROI, 1, 2, 1)
+
 // FUNCTION: LEGO1 0x100a4420
+// FUNCTION: BETA10 0x10164ce0
 OrientableROI::OrientableROI()
 {
 	FILLVEC3(m_world_bounding_box.Min(), 888888.8);
@@ -36,11 +39,10 @@ void OrientableROI::WrappedSetLocal2WorldWithWorldDataUpdate(const Matrix4& p_lo
 void OrientableROI::UpdateTransformationRelativeToParent(const Matrix4& p_transform)
 {
 	MxMatrix mat;
-
 	double local2world[4][4];
+	double local_inverse[4][4];
 	double local2parent[4][4];
 	int i, j;
-	double local_inverse[4][4];
 
 	for (i = 0; i < 4; i++) {
 		for (j = 0; j < 4; j++) {
@@ -54,18 +56,20 @@ void OrientableROI::UpdateTransformationRelativeToParent(const Matrix4& p_transf
 	double parent2world[4][4];
 	MXM4(parent2world, local_inverse, local2world);
 
-	unsigned int k, l;
-	for (k = 0; k < 4; k++) {
-		for (l = 0; l < 4; l++) {
-			mat[k][l] = parent2world[k][l];
+	for (i = 0; i < 4; i++) {
+		for (j = 0; j < 4; j++) {
+			mat[i][j] = parent2world[i][j];
 		}
 	}
 
 	UpdateWorldDataWithTransformAndChildren(mat);
 }
 
+DECOMP_PAD(OrientableroiWrappedUpdateWorldDataWithTransform, 0, 0, 2)
+
 // Maybe an overload based on MxMatrix type
 // FUNCTION: LEGO1 0x100a5090
+// FUNCTION: BETA10 0x10165fd1
 void OrientableROI::WrappedUpdateWorldDataWithTransform(const Matrix4& p_transform)
 {
 	UpdateWorldDataWithTransform(p_transform);
@@ -102,6 +106,8 @@ void OrientableROI::GetLocalTransform(Matrix4& p_transform)
 		p_transform = m_local2world;
 	}
 }
+
+DECOMP_PAD(OrientableroiSetLocal2World, 0, 0, 4)
 
 // FUNCTION: LEGO1 0x100a58f0
 // FUNCTION: BETA10 0x10167b77
@@ -212,25 +218,4 @@ void CalcLocalTransform(const Vector3& p_posVec, const Vector3& p_dirVec, const 
 	SET4from3(p_outMatrix[1], y_axis, 0);
 	SET4from3(p_outMatrix[2], z_axis, 0);
 	SET4from3(p_outMatrix[3], p_posVec, 1);
-}
-
-// FUNCTION: LEGO1 0x100a5d80
-// FUNCTION: BETA10 0x10168760
-const float* OrientableROI::GetWorldVelocity() const
-{
-	return m_world_velocity.GetData();
-}
-
-// FUNCTION: LEGO1 0x100a5d90
-// FUNCTION: BETA10 0x10168790
-const BoundingBox& OrientableROI::GetWorldBoundingBox() const
-{
-	return m_world_bounding_box;
-}
-
-// FUNCTION: LEGO1 0x100a5da0
-// FUNCTION: BETA10 0x101687b0
-const BoundingSphere& OrientableROI::GetWorldBoundingSphere() const
-{
-	return m_world_bounding_sphere;
 }

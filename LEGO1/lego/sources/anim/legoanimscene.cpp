@@ -1,5 +1,3 @@
-#include "legoanim.h"
-
 // GLOBAL: LEGO1 0x100db830
 static const double g_unk0x100db830 = 0.5;
 
@@ -9,13 +7,15 @@ inline double UnkGet0x100db830()
 }
 
 #include "tgl/tglvector.h"
-#include "realtime/matrix4d.inl.h"
-#include "realtime/vectorlength.inl.h"
+
+#include "legoanim.h"
+
 #include "mxgeometry/mxmatrix.h"
 #include "mxgeometry/mxquaternion.h"
 
 #include <assert.h>
 #include <limits.h>
+#include "decomp_pad.h"
 
 DECOMP_SIZE_ASSERT(LegoAnimKey, 0x08)
 DECOMP_SIZE_ASSERT(LegoTranslationKey, 0x14)
@@ -29,12 +29,14 @@ DECOMP_SIZE_ASSERT(LegoAnimScene, 0x24)
 DECOMP_SIZE_ASSERT(LegoAnim, 0x18)
 
 // FUNCTION: LEGO1 0x1009f000
+// FUNCTION: BETA10 0x101812b0
 LegoRotationZKey::LegoRotationZKey()
 {
 	m_z = 0.0f;
 }
 
 // FUNCTION: LEGO1 0x1009f020
+// FUNCTION: BETA10 0x101812db
 LegoResult LegoRotationZKey::Read(LegoStorage* p_storage)
 {
 	LegoResult result;
@@ -308,3 +310,5 @@ LegoResult LegoAnimScene::CalculateCameraTransform(LegoFloat p_time, Matrix4& p_
 
 	return SUCCESS;
 }
+
+DECOMP_PAD(LegoanimsceneEnd, 0, 1, 3)

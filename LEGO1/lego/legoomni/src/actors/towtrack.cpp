@@ -19,6 +19,9 @@
 #include "mxtimer.h"
 #include "mxtransitionmanager.h"
 #include "mxvariabletable.h"
+#include "decomp_pad.h"
+
+DECOMP_PAD(Towtrack, 0, 4, 1)
 
 #include <stdio.h>
 

@@ -1,3 +1,6 @@
+#include "decomp_pad.h"
+DECOMP_PAD(MxdisplaysurfaceFront, 1, 4, 9)
+
 #include "mxdisplaysurface.h"
 
 #include "mxbitmap.h"
@@ -35,6 +38,7 @@ MxDisplaySurface::~MxDisplaySurface()
 }
 
 // FUNCTION: LEGO1 0x100ba610
+// FUNCTION: BETA10 0x1013f4ab
 void MxDisplaySurface::Init()
 {
 	m_ddSurface1 = NULL;
@@ -96,6 +100,8 @@ void MxDisplaySurface::ClearScreen()
 		}
 	}
 }
+
+DECOMP_PAD(MxdisplaysurfaceCountTotalBitsSetTo1, 0, 0, 8)
 
 // FUNCTION: LEGO1 0x100ba750
 // FUNCTION: BETA10 0x1013f6df
@@ -392,6 +398,8 @@ void MxDisplaySurface::SetPalette(MxPalette* p_palette)
 #endif
 }
 
+DECOMP_PAD(MxdisplaysurfaceVTable0x28, 0, 0, 5)
+
 // FUNCTION: LEGO1 0x100bacc0
 // FUNCTION: BETA10 0x1014012b
 void MxDisplaySurface::VTable0x28(
@@ -532,6 +540,8 @@ void MxDisplaySurface::VTable0x28(
 	tempSurface->Release();
 }
 
+DECOMP_PAD(MxdisplaysurfaceVTable0x30, 0, 9, 2)
+
 // FUNCTION: LEGO1 0x100bb1d0
 // FUNCTION: BETA10 0x1014088e
 void MxDisplaySurface::VTable0x30(
@@ -621,11 +631,13 @@ void MxDisplaySurface::VTable0x30(
 			DrawTransparentRLE(data, surface, size, p_width, p_height, ddsd.lPitch, 8);
 		}
 		else {
+			MxS32 j;
+			MxS32 i;
 			MxLong stride = -p_width + GetAdjustedStride(p_bitmap);
 
 			MxLong length = -p_width + ddsd.lPitch;
-			for (MxS32 i = 0; i < p_height; i++) {
-				for (MxS32 j = 0; p_width > j; j++) {
+			for (i = 0; i < p_height; i++) {
+				for (j = 0; p_width > j; j++) {
 					if (*data != 0) {
 						*surface = *data;
 					}
@@ -647,10 +659,10 @@ void MxDisplaySurface::VTable0x30(
 			DrawTransparentRLE(data, surface, size, p_width, p_height, ddsd.lPitch, 16);
 		}
 		else {
+			MxS32 j;
 			MxLong stride = -p_width + GetAdjustedStride(p_bitmap);
 
 			MxLong length = -2 * p_width + ddsd.lPitch;
-			MxS32 j;
 			for (MxS32 i = 0; i < p_height; i++) {
 				for (j = 0; p_width > j; j++) {
 					if (*data != 0) {
@@ -723,6 +735,8 @@ void MxDisplaySurface::VTable0x30(
 
 	tempSurface->Release();
 }
+
+DECOMP_PAD(MxdisplaysurfaceDrawTransparentRLE, 1, 0, 3)
 
 // FUNCTION: LEGO1 0x100bb500
 // FUNCTION: BETA10 0x10140cd6
@@ -993,6 +1007,8 @@ void MxDisplaySurface::Display(MxS32 p_left, MxS32 p_top, MxS32 p_left2, MxS32 p
 	}
 }
 
+DECOMP_PAD(MxdisplaysurfaceGetDC, 0, 0, 9)
+
 // FUNCTION: LEGO1 0x100bbc10
 // FUNCTION: BETA10 0x101416a6
 void MxDisplaySurface::GetDC(HDC* p_hdc)
@@ -1254,6 +1270,8 @@ error:
 
 	return NULL;
 }
+
+DECOMP_PAD(MxdisplaysurfaceCopySurface, 2, 1, 4)
 
 // FUNCTION: LEGO1 0x100bbfb0
 LPDIRECTDRAWSURFACE MxDisplaySurface::CopySurface(LPDIRECTDRAWSURFACE p_src)
@@ -1577,6 +1595,8 @@ void MxDisplaySurface::VTable0x24(
 	}
 }
 
+DECOMP_PAD(MxdisplaysurfaceVTable0x2c, 0, 7, 2)
+
 // FUNCTION: LEGO1 0x100bc630
 void MxDisplaySurface::VTable0x2c(
 	LPDDSURFACEDESC p_desc,
@@ -1709,6 +1729,8 @@ LPDIRECTDRAWSURFACE MxDisplaySurface::CreateOffscreenSurface(MxS32 p_width, MxS3
 
 	return surface;
 }
+
+DECOMP_PAD(MxdisplaysurfaceEnd, 0, 0, 4)
 
 LPDIRECTDRAWSURFACE MxDisplaySurface::CreateCursorSurface(const CursorBitmap* p_cursorBitmap, MxPalette* p_palette)
 {

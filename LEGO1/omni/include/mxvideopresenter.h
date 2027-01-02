@@ -12,6 +12,7 @@
 // SIZE 0x64
 class MxVideoPresenter : public MxMediaPresenter {
 public:
+	// FUNCTION: BETA10 0x10054b00
 	MxVideoPresenter() { Init(); }
 
 	// FUNCTION: LEGO1 0x1000c700
@@ -36,6 +37,7 @@ public:
 	virtual undefined VTable0x74(); // vtable+0x74
 
 	// FUNCTION: LEGO1 0x1000c740
+	// FUNCTION: BETA10 0x10055030
 	~MxVideoPresenter() override { Destroy(TRUE); } // vtable+0x00
 
 	// FUNCTION: LEGO1 0x1000c7a0
@@ -112,7 +114,7 @@ public:
 	AlphaMask* GetAlphaMask() { return m_alpha; }
 
 	// FUNCTION: BETA10 0x1002c2e0
-	MxU8* GetBitmapStart(MxS32 p_left, MxS32 p_top) { return m_frameBitmap->GetStart(p_left, p_top); }
+	MxU8* GetBitmapStart(MxS32 p_left, MxS32 p_top) { return m_alpha ? NULL : m_frameBitmap->GetStart(p_left, p_top); }
 
 	void SetLoadedFirstFrame(BOOL p_loadedFirstFrame) { m_flags.m_bit0 = p_loadedFirstFrame; }
 	void SetUseSurface(BOOL p_useSurface) { m_flags.m_bit1 = p_useSurface; }
