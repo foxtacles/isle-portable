@@ -62,9 +62,11 @@ CMainDialog::CMainDialog(QWidget* pParent) : QDialog(pParent)
 	connect(m_ui->exFullscreenRadioButton, &QRadioButton::toggled, this, &CMainDialog::OnRadioExclusiveFullscreen);
 	connect(m_ui->devicesList, &QListWidget::currentRowChanged, this, &CMainDialog::OnList3DevicesSelectionChanged);
 	connect(m_ui->musicCheckBox, &QCheckBox::toggled, this, &CMainDialog::OnCheckboxMusic);
+	connect(m_ui->activeInBackgroundCheckBox, &QCheckBox::toggled, this, &CMainDialog::OnCheckboxActiveInBackground);
 	connect(m_ui->sound3DCheckBox, &QCheckBox::toggled, this, &CMainDialog::OnCheckbox3DSound);
 	connect(m_ui->rumbleCheckBox, &QCheckBox::toggled, this, &CMainDialog::OnCheckboxRumble);
 	connect(m_ui->wasdCheckBox, &QCheckBox::toggled, this, &CMainDialog::OnCheckboxWasd);
+	connect(m_ui->systemCursorsCheckBox, &QCheckBox::toggled, this, &CMainDialog::OnCheckboxSystemCursors);
 	connect(m_ui->textureCheckBox, &QCheckBox::toggled, this, &CMainDialog::OnCheckboxTexture);
 	connect(m_ui->customAssetsCheckBox, &QCheckBox::toggled, this, &CMainDialog::OnCheckboxCustomAssets);
 	connect(m_ui->touchComboBox, &QComboBox::currentIndexChanged, this, &CMainDialog::TouchControlsChanged);
@@ -307,8 +309,10 @@ void CMainDialog::UpdateInterface()
 		}
 	}
 	m_ui->musicCheckBox->setChecked(currentConfigApp->m_music);
+	m_ui->activeInBackgroundCheckBox->setChecked(currentConfigApp->m_active_in_background);
 	m_ui->rumbleCheckBox->setChecked(currentConfigApp->m_haptic);
 	m_ui->wasdCheckBox->setChecked(currentConfigApp->m_wasd);
+	m_ui->systemCursorsCheckBox->setChecked(currentConfigApp->m_system_cursors);
 	m_ui->touchComboBox->setCurrentIndex(currentConfigApp->m_touch_scheme);
 	m_ui->transitionTypeComboBox->setCurrentIndex(currentConfigApp->m_transition_type);
 	m_ui->dataPath->setText(QString::fromStdString(currentConfigApp->m_cd_path));
@@ -778,6 +782,20 @@ void CMainDialog::EnsureAspectRatio()
 void CMainDialog::FramerateChanged(int i)
 {
 	currentConfigApp->m_frame_delta = (1000.0f / static_cast<float>(i));
+	m_modified = true;
+	UpdateInterface();
+}
+
+void CMainDialog::OnCheckboxActiveInBackground(bool checked)
+{
+	currentConfigApp->m_active_in_background = checked;
+	m_modified = true;
+	UpdateInterface();
+}
+
+void CMainDialog::OnCheckboxSystemCursors(bool checked)
+{
+	currentConfigApp->m_system_cursors = checked;
 	m_modified = true;
 	UpdateInterface();
 }

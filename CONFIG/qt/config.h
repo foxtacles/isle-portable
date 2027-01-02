@@ -88,6 +88,8 @@ public:
 	int m_model_quality;
 	int m_texture_quality;
 	bool m_music;
+	bool m_active_in_background;
+	bool m_system_cursors;
 	bool m_texture_load;
 	bool m_custom_assets_enabled;
 	std::string m_texture_path;

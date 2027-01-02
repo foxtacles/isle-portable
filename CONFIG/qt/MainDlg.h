@@ -79,6 +79,8 @@ private slots:
 	void AspectRatioChanged(int index);
 	void EnsureAspectRatio();
 	void FramerateChanged(int i);
+	void OnCheckboxActiveInBackground(bool checked);
+	void OnCheckboxSystemCursors(bool checked);
 };
 
 // SYNTHETIC: CONFIG 0x00403de0

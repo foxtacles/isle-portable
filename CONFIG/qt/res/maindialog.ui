@@ -291,6 +291,16 @@ Set this to the CD image root.</string>
                </property>
               </widget>
              </item>
+             <item>
+              <widget class="QCheckBox" name="activeInBackgroundCheckBox">
+               <property name="toolTip">
+                <string>Keep the game and its sound running when the window loses focus.</string>
+               </property>
+               <property name="text">
+                <string>Active in Background</string>
+               </property>
+              </widget>
+             </item>
             </layout>
            </widget>
           </item>
@@ -1050,6 +1060,16 @@ The game will gradually increase the number of actors until this maximum is reac
             </property>
            </widget>
           </item>
+          <item>
+           <widget class="QCheckBox" name="systemCursorsCheckBox">
+            <property name="toolTip">
+             <string>Use the system's mouse cursors instead of the original game cursors.</string>
+            </property>
+            <property name="text">
+             <string>Use System Cursors</string>
+            </property>
+           </widget>
+          </item>
           <item> 
             <spacer name="verticalSpacer_2">
             <property name="orientation">
@@ -1353,6 +1373,7 @@ Double-click a path to edit it.</string>
   <tabstop>transitionTypeComboBox</tabstop>
   <tabstop>sound3DCheckBox</tabstop>
   <tabstop>musicCheckBox</tabstop>
+  <tabstop>activeInBackgroundCheckBox</tabstop>
   <tabstop>textureQualityFastRadioButton</tabstop>
   <tabstop>textureQualityHighRadioButton</tabstop>
   <tabstop>modelQualityLowRadioButton</tabstop>
@@ -1374,6 +1395,7 @@ Double-click a path to edit it.</string>
   <tabstop>touchComboBox</tabstop>
   <tabstop>rumbleCheckBox</tabstop>
   <tabstop>wasdCheckBox</tabstop>
+  <tabstop>systemCursorsCheckBox</tabstop>
   <tabstop>scrollArea</tabstop>
   <tabstop>textureCheckBox</tabstop>
   <tabstop>texturePath</tabstop>

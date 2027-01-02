@@ -80,6 +80,8 @@ bool CConfigApp::InitInstance()
 	m_wide_view_angle = TRUE;
 	m_use_joystick = TRUE;
 	m_music = TRUE;
+	m_active_in_background = FALSE;
+	m_system_cursors = FALSE;
 	m_flip_surfaces = FALSE;
 	m_3d_video_ram = FALSE;
 	m_joystick_index = -1;
@@ -186,6 +188,8 @@ bool CConfigApp::ReadRegisterSettings()
 	m_haptic = iniparser_getboolean(dict, "isle:Haptic", m_haptic);
 	m_wasd = iniparser_getboolean(dict, "isle:WASD", m_wasd);
 	m_music = iniparser_getboolean(dict, "isle:Music", m_music);
+	m_active_in_background = iniparser_getboolean(dict, "isle:Active in Background", m_active_in_background);
+	m_system_cursors = iniparser_getboolean(dict, "isle:System Cursors", m_system_cursors);
 	m_joystick_index = iniparser_getint(dict, "isle:JoystickIndex", m_joystick_index);
 	m_max_lod = iniparser_getdouble(dict, "isle:Max LOD", m_max_lod);
 	m_max_actors = iniparser_getint(dict, "isle:Max Allowed Extras", m_max_actors);
@@ -373,7 +377,10 @@ void CConfigApp::WriteRegisterSettings() const
 
 	m_device_enumerator->FormatDeviceName(buffer, m_driver, m_device);
 
-	dictionary* dict = dictionary_new(0);
+	dictionary* dict = iniparser_load(m_iniPath.c_str());
+	if (!dict) {
+		dict = dictionary_new(0);
+	}
 	iniparser_set(dict, "isle", NULL);
 	iniparser_set(dict, "extensions", NULL);
 	iniparser_set(dict, "texture loader", NULL);
@@ -400,8 +407,10 @@ void CConfigApp::WriteRegisterSettings() const
 
 	SetIniBool(dict, "isle:3DSound", m_3d_sound);
 	SetIniBool(dict, "isle:Music", m_music);
+	SetIniBool(dict, "isle:Active in Background", m_active_in_background);
 	SetIniBool(dict, "isle:Haptic", m_haptic);
 	SetIniBool(dict, "isle:WASD", m_wasd);
+	SetIniBool(dict, "isle:System Cursors", m_system_cursors);
 
 	SetIniBool(dict, "isle:UseJoystick", m_use_joystick);
 	SetIniInt(dict, "isle:JoystickIndex", m_joystick_index);
