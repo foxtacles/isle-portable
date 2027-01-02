@@ -1,6 +1,7 @@
+#include "decomp_pad.h"
+DECOMP_PAD(LegosoundmanagerFront, 0, 1, 3)
+
 #include "legosoundmanager.h"
-#include "realtime/matrix4d.inl.h"
-#include "realtime/vectorlength.inl.h"
 
 #include "extensions/thirdpersoncamera.h"
 #include "legocachesoundmanager.h"
@@ -8,6 +9,8 @@
 #include "mxmain.h"
 
 #include <assert.h>
+
+DECOMP_PAD(Legosoundmanager, 0, 0, 9)
 
 DECOMP_SIZE_ASSERT(LegoSoundManager, 0x44)
 
@@ -151,3 +154,5 @@ void LegoSoundManager::UpdateListener(
 		m_listener->CommitDeferredSettings();
 	}
 }
+
+DECOMP_PAD(LegosoundmanagerEnd, 0, 8, 7)

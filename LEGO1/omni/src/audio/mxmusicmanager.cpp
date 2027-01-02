@@ -9,6 +9,9 @@
 #else
 #include <windows.h>
 #endif
+#include "decomp_pad.h"
+
+DECOMP_PAD(Mxmusicmanager, 0, 0, 1)
 
 DECOMP_SIZE_ASSERT(MxMusicManager, 0x58);
 

@@ -1,3 +1,5 @@
+#include "decomp_pad.h"
+
 #include "legogamestate.h"
 
 #include "3dmanager/lego3dmanager.h"
@@ -64,6 +66,8 @@
 #include <SDL3/SDL_stdinc.h>
 #include <assert.h>
 #include <stdio.h>
+
+DECOMP_PAD(Legogamestate, 2, 5, 2)
 
 using namespace Extensions;
 
@@ -344,6 +348,8 @@ MxResult LegoGameState::Save(MxULong p_slot)
 done:
 	return result;
 }
+
+DECOMP_PAD(LegogamestateDeleteState, 0, 1, 9)
 
 // FUNCTION: LEGO1 0x10039bf0
 MxResult LegoGameState::DeleteState()
@@ -986,7 +992,7 @@ void LegoGameState::SwitchArea(Area p_area)
 		assert(act1State);
 		LoadIsle();
 
-		if (act1State->GetState() == Act1State::e_transitionToTowtrack) {
+		if (act1State->m_state == Act1State::e_transitionToTowtrack) {
 			VideoManager()->Get3DManager()->SetFrustrum(90, 0.1f, 250.0f);
 		}
 		else {
@@ -1084,7 +1090,10 @@ void LegoGameState::SwitchArea(Area p_area)
 	}
 }
 
+DECOMP_PAD(LegogamestateSetColors, 0, 5, 6)
+
 // FUNCTION: LEGO1 0x1003ba90
+// FUNCTION: BETA10 0x1008611c
 void LegoGameState::SetColors()
 {
 	MxVariableTable* variableTable = VariableTable();
@@ -1410,6 +1419,7 @@ void LegoFullScreenMovie::SetValue(const char* p_option)
 }
 
 // FUNCTION: LEGO1 0x1003c670
+// FUNCTION: BETA10 0x10086c2e
 LegoGameState::Username::Username()
 {
 	memset(m_letters, -1, sizeof(m_letters));
@@ -1699,6 +1709,8 @@ void LegoGameState::FindLoadedAct()
 		m_loadedAct = e_actNotFound;
 	}
 }
+
+DECOMP_PAD(LegogamestateEnd, 0, 2, 9)
 
 const InternationalCharacter LegoGameState::g_intCharacters[8] = {
 	{0xe4, "Aum_Bitmap", 29},

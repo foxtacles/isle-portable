@@ -9,8 +9,11 @@
 #include "mxticklemanager.h"
 
 #include <assert.h>
+#include "decomp_pad.h"
 
 DECOMP_SIZE_ASSERT(MxDiskStreamController, 0xc8);
+
+DECOMP_PAD(MxdiskstreamcontrollerMxDiskStreamController, 0, 0, 8)
 
 // FUNCTION: LEGO1 0x100c7120
 MxDiskStreamController::MxDiskStreamController()
@@ -19,6 +22,8 @@ MxDiskStreamController::MxDiskStreamController()
 	m_unk0x70 = FALSE;
 	m_activeBufferCount = 0;
 }
+
+DECOMP_PAD_CALLS(MxdiskstreamcontrollerDestroyMxDiskStreamController, 0, 1)
 
 // FUNCTION: LEGO1 0x100c7530
 // FUNCTION: BETA10 0x10153a2d
@@ -125,6 +130,8 @@ MxResult MxDiskStreamController::AddRestartAction(MxDSStreamingAction* p_action)
 	FUN_100c7970();
 	return SUCCESS;
 }
+
+DECOMP_PAD_CALLS(MxdiskstreamcontrollerVTable0x34, 0, 7)
 
 // FUNCTION: LEGO1 0x100c7960
 // FUNCTION: BETA10 0x1015447a
@@ -308,6 +315,8 @@ MxDSStreamingAction* MxDiskStreamController::FindNextReadyAction()
 
 	return NULL;
 }
+
+DECOMP_PAD_CALLS(MxdiskstreamcontrollerAddLoadedAction, 1, 2)
 
 // FUNCTION: LEGO1 0x100c7f40
 // FUNCTION: BETA10 0x101553e0
@@ -508,3 +517,5 @@ void MxDiskStreamController::FlushPendingDeletes()
 		DeleteStreamingAction(action);
 	}
 }
+
+DECOMP_PAD(MxdiskstreamcontrollerEnd, 1, 1, 3)

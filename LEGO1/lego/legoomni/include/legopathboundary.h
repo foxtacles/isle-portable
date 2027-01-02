@@ -14,14 +14,14 @@
 #endif
 
 struct LegoPathActorSetCompare {
-	MxU32 operator()(const LegoPathActor* p_lhs, const LegoPathActor* p_rhs) const
+	MxU32 operator()(LegoPathActor* const& p_lhs, LegoPathActor* const& p_rhs) const
 	{
 		return (COMPARE_POINTER_TYPE) p_lhs < (COMPARE_POINTER_TYPE) p_rhs;
 	}
 };
 
 struct LegoAnimPresenterSetCompare {
-	MxU32 operator()(const LegoAnimPresenter* p_lhs, const LegoAnimPresenter* p_rhs) const
+	MxU32 operator()(LegoAnimPresenter* const& p_lhs, LegoAnimPresenter* const& p_rhs) const
 	{
 		return (COMPARE_POINTER_TYPE) p_lhs < (COMPARE_POINTER_TYPE) p_rhs;
 	}
@@ -38,8 +38,12 @@ public:
 	LegoPathBoundary();
 	~LegoPathBoundary() override;
 
-	MxResult AddActor(LegoPathActor* p_actor);
-	MxResult RemoveActor(LegoPathActor* p_actor);
+	// FUNCTION: BETA10 0x1001ffb0
+	LegoPathActorSet& GetActors() { return m_actors; }
+
+	// FUNCTION: BETA10 0x10082b10
+	LegoAnimPresenterSet& GetPresenters() { return m_presenters; }
+
 	void CheckAndCallPathTriggers(Vector3& p_from, Vector3& p_to, LegoPathActor* p_actor);
 	void SwitchBoundary(
 		LegoPathActor* p_actor,
@@ -54,23 +58,30 @@ public:
 		Vector3& p_intersectionPoint,
 		LegoOrientedEdge*& p_edge
 	);
-	MxU32 AddPresenterIfInRange(LegoAnimPresenter* p_presenter);
-	MxU32 RemovePresenter(LegoAnimPresenter* p_presenter);
 	MxU32 BETA_100b23bb(const Vector3& p_position, LegoOrientedEdge*& p_edge);
-
-	// FUNCTION: BETA10 0x1001ffb0
-	LegoPathActorSet& GetActors() { return m_actors; }
-
-	// FUNCTION: BETA10 0x10082b10
-	LegoAnimPresenterSet& GetPresenters() { return m_presenters; }
 
 	// SYNTHETIC: LEGO1 0x10047a80
 	// SYNTHETIC: BETA10 0x100bd300
 	// LegoPathBoundary::`vector deleting destructor'
 
 private:
-	LegoPathActorSet m_actors;         // 0x54
+	LegoPathActorSet m_actors; // 0x54
+
+public:
+	MxResult AddActor(LegoPathActor* p_actor);
+	// clang-format off
+#ifdef LEGOPATHBOUNDARY_PAD
+	LEGOPATHBOUNDARY_PAD // filler of legoextraactor.cpp
+#endif
+	MxResult RemoveActor(LegoPathActor* p_actor);
+	// clang-format on
+
+private:
 	LegoAnimPresenterSet m_presenters; // 0x64
+
+public:
+	MxU32 AddPresenterIfInRange(LegoAnimPresenter* p_presenter);
+	MxU32 RemovePresenter(LegoAnimPresenter* p_presenter);
 };
 
 // clang-format off

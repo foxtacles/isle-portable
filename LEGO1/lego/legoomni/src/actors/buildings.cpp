@@ -22,6 +22,9 @@
 #include "scripts.h"
 
 #include <assert.h>
+#include "decomp_pad.h"
+
+DECOMP_PAD(Buildings, 0, 0, 3)
 
 DECOMP_SIZE_ASSERT(BeachHouseEntity, 0x68)
 DECOMP_SIZE_ASSERT(BuildingEntity, 0x68)
@@ -86,7 +89,8 @@ MxLong InfoCenterEntity::HandleClick(LegoEventNotificationParam& p_param)
 		isle->SetDestLocation(LegoGameState::Area::e_infomain);
 
 		Act1State* act1state = (Act1State*) GameState()->GetState("Act1State");
-		act1state->SetState(Act1State::e_none);
+		assert(act1state);
+		act1state->m_state = Act1State::e_none;
 		break;
 	}
 	case LegoGameState::Act::e_act2: {
@@ -116,9 +120,10 @@ MxLong GasStationEntity::HandleClick(LegoEventNotificationParam& p_param)
 {
 	if (CanExit()) {
 		Act1State* act1State = (Act1State*) GameState()->GetState("Act1State");
+		assert(act1State);
 
-		if (act1State->GetState() != Act1State::e_towtrack) {
-			act1State->SetState(Act1State::e_none);
+		if (act1State->m_state != Act1State::e_towtrack) {
+			act1State->m_state = Act1State::e_none;
 
 			if (UserActor() && UserActor()->GetActorId() != GameState()->GetActorId()) {
 				((IslePathActor*) UserActor())->Exit();
@@ -144,8 +149,8 @@ MxLong HospitalEntity::HandleClick(LegoEventNotificationParam& p_param)
 		Act1State* act1State = (Act1State*) GameState()->GetState("Act1State");
 		assert(act1State);
 
-		if (act1State->GetState() != Act1State::e_ambulance) {
-			act1State->SetState(Act1State::e_none);
+		if (act1State->m_state != Act1State::e_ambulance) {
+			act1State->m_state = Act1State::e_none;
 
 			if (UserActor() && UserActor()->GetActorId() != GameState()->GetActorId()) {
 				((IslePathActor*) UserActor())->Exit();
@@ -171,8 +176,8 @@ MxLong PoliceEntity::HandleClick(LegoEventNotificationParam& p_param)
 		Act1State* act1State = (Act1State*) GameState()->GetState("Act1State");
 		assert(act1State);
 
-		if (act1State->GetState() != Act1State::e_ambulance) {
-			act1State->SetState(Act1State::e_none);
+		if (act1State->m_state != Act1State::e_ambulance) {
+			act1State->m_state = Act1State::e_none;
 
 			if (UserActor() && UserActor()->GetActorId() != GameState()->GetActorId()) {
 				((IslePathActor*) UserActor())->Exit();
@@ -197,7 +202,7 @@ MxLong BeachHouseEntity::HandleClick(LegoEventNotificationParam& p_param)
 	if (CanExit()) {
 		Act1State* act1State = (Act1State*) GameState()->GetState("Act1State");
 		assert(act1State);
-		act1State->SetState(Act1State::e_none);
+		act1State->m_state = Act1State::e_none;
 
 		if (UserActor() && UserActor()->GetActorId() != GameState()->GetActorId()) {
 			((IslePathActor*) UserActor())->Exit();
@@ -220,13 +225,15 @@ MxLong RaceStandsEntity::HandleClick(LegoEventNotificationParam& p_param)
 {
 	if (CanExit()) {
 		Act1State* act1State = (Act1State*) GameState()->GetState("Act1State");
-		act1State->SetState(Act1State::e_none);
+		assert(act1State);
+		act1State->m_state = Act1State::e_none;
 
 		if (UserActor() && UserActor()->GetActorId() != GameState()->GetActorId()) {
 			((IslePathActor*) UserActor())->Exit();
 		}
 
 		Isle* isle = (Isle*) FindWorld(*g_isleScript, IsleScript::c__Isle);
+		assert(isle);
 		isle->SetDestLocation(LegoGameState::Area::e_racecarbuild);
 
 		AnimationManager()->StopAnimations(FALSE);

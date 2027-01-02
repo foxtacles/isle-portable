@@ -1,6 +1,9 @@
 #include "legowegedge.h"
 
 #include <assert.h>
+#include "decomp_pad.h"
+
+DECOMP_PAD(Legowegedge, 0, 5, 8)
 
 DECOMP_SIZE_ASSERT(LegoOrientedEdge, 0x40)
 DECOMP_SIZE_ASSERT(LegoWEGEdge, 0x54)
@@ -123,7 +126,7 @@ LegoS32 LegoWEGEdge::LinkEdgesAndFaces()
 		}
 	}
 
-	m_boundingRadius = sqrt((double) m_boundingRadius);
+	m_boundingRadius = sqrt(m_boundingRadius);
 
 	for (i = 0; i < m_numEdges; i++) {
 		edge = m_edges[i];
@@ -141,7 +144,7 @@ LegoS32 LegoWEGEdge::LinkEdgesAndFaces()
 				}
 			}
 
-			edge->m_length = sqrt((double) edge->m_length);
+			edge->m_length = sqrt(edge->m_length);
 			local5c /= edge->m_length;
 		}
 
@@ -289,5 +292,3 @@ LegoS32 LegoWEGEdge::ValidateFacePlanarity()
 
 	return 0;
 }
-
-#include "realtime/vectorlength.inl.h"

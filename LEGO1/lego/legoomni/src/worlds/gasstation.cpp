@@ -1,3 +1,9 @@
+#include "decomp_pad.h"
+DECOMP_PAD(GasstationFront, 0, 1, 5)
+
+#include "decomp.h"
+#include "legostate.h"
+
 #include "gasstation.h"
 
 #include "garage_actions.h"
@@ -127,6 +133,12 @@ MxLong GasStation::Notify(MxParam& p_param)
 	}
 
 	return result;
+}
+
+// Unused, but the order of the strings shows that there was something like it here.
+const char* UnusedGasStationFunction()
+{
+	return "MxStillPresenter";
 }
 
 // FUNCTION: LEGO1 0x10004b30
@@ -353,7 +365,10 @@ MxLong GasStation::HandleEndAction(MxEndActionNotificationParam& p_param)
 	return result;
 }
 
+DECOMP_PAD(GasstationHandleKeyPress, 0, 0, 3)
+
 // FUNCTION: LEGO1 0x10005920
+// FUNCTION: BETA10 0x10028a09
 MxLong GasStation::HandleKeyPress(MxS8 p_key)
 {
 	if (p_key == VK_SPACE && g_animationSkipCounterGasStation == 0 && m_setWithCurrentAction != 0) {

@@ -166,17 +166,23 @@ public:
 	// FUNCTION: BETA10 0x1001c860
 	MxU32 GetActorState() { return m_actorState; }
 
+	// FUNCTION: BETA10 0x100bc300
 	LegoPathController* GetController() { return m_pathController; }
-	MxBool GetCollideBox() { return m_collideBox; }
+
+	// FUNCTION: BETA10 0x100cff50
+	MxBool& GetCollideBox() { return m_collideBox; }
 	MxFloat GetTransformTime() { return m_transformTime; }
 	MxFloat GetActorTime() { return m_actorTime; }
 
+	// FUNCTION: BETA10 0x10037270
 	void SetBoundary(LegoPathBoundary* p_boundary) { m_boundary = p_boundary; }
 
 	// FUNCTION: BETA10 0x10013430
 	void SetActorState(MxU32 p_actorState) { m_actorState = p_actorState; }
 
+	// FUNCTION: BETA10 0x100bc2d0
 	void SetController(LegoPathController* p_pathController) { m_pathController = p_pathController; }
+
 	void SetTransformTime(MxFloat p_transformTime) { m_transformTime = p_transformTime; }
 	void SetActorTime(MxFloat p_actorTime) { m_actorTime = p_actorTime; }
 
@@ -227,6 +233,9 @@ protected:
 
 // TEMPLATE: LEGO1 0x10018bc0 SYMBOL
 // ??1?$list@ULegoBoundaryEdge@@V?$allocator@ULegoBoundaryEdge@@@@@@QAE@XZ
+
+// FUNCTION: LEGO1 0x1002edd0
+// LegoPathActor::CheckIntersectionBothFaces
 
 // TEMPLATE: LEGO1 0x1002ef10 SYMBOL
 // ??1?$list@PAVLegoPathBoundary@@V?$allocator@PAVLegoPathBoundary@@@@@@QAE@XZ

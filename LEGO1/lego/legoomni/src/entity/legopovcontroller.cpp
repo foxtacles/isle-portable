@@ -1,6 +1,5 @@
 #include "3dmanager/lego3dview.h"
 #include "legoentity.h"
-#include "realtime/matrix4d.inl.h"
 #include "legomain.h"
 #include "legonavcontroller.h"
 #include "legopointofviewcontroller.h"
@@ -11,6 +10,7 @@
 #include "mxtimer.h"
 #include "realtime/realtime.h"
 #include "roi/legoroi.h"
+#include "realtime/vector4d.inl.h"
 
 DECOMP_SIZE_ASSERT(LegoMouseController, 0x20)
 DECOMP_SIZE_ASSERT(LegoPointOfViewController, 0x38)
@@ -113,6 +113,7 @@ MxResult LegoPointOfViewController::Create(Lego3DView* p_lego3DView)
 }
 
 // FUNCTION: LEGO1 0x100658a0
+// FUNCTION: BETA10 0x100c713e
 void LegoPointOfViewController::OnViewSize(int p_width, int p_height)
 {
 	m_nav->SetControlMax(p_width, p_height);

@@ -2,9 +2,9 @@
 //
 
 #include "lego3dview.h"
-#include "realtime/matrix4d.inl.h"
 
 #include "viewmanager/viewmanager.h"
+#include "realtime/vector4d.inl.h"
 
 DECOMP_SIZE_ASSERT(Lego3DView, 0xa8)
 
@@ -155,6 +155,7 @@ double Lego3DView::Render(double p_und)
 }
 
 // FUNCTION: LEGO1 0x100ab2b0
+// FUNCTION: BETA10 0x1017d3cd
 ViewROI* Lego3DView::Pick(int x, int y)
 {
 	return m_pViewManager->Pick(GetView(), x, y);

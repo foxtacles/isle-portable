@@ -11,6 +11,7 @@ public:
 		c_endSet = 0x02
 	};
 
+	// FUNCTION: BETA10 0x10048470
 	MxQuaternionTransformer() : m_flags(0) {}
 
 	inline int NormalizeDirection();
@@ -107,6 +108,8 @@ int MxQuaternionTransformer::InterpolateToMatrix(Matrix4& p_matrix, float p_f)
 
 	return -1;
 }
+
+DECOMP_PAD(Quaternion, 0, 2, 3)
 
 // FUNCTION: LEGO1 0x100040a0
 // FUNCTION: BETA10 0x1004ab10

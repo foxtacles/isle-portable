@@ -1,18 +1,23 @@
+#include "decomp_pad.h"
+DECOMP_PAD(MxobjectfactoryFront, 0, 1, 5)
+
 #include "mxobjectfactory.h"
 
 #include "decomp.h"
-#include "mxcompositepresenter.h"
-#include "mxeventpresenter.h"
-#include "mxflcpresenter.h"
-#include "mxloopingflcpresenter.h"
-#include "mxloopingmidipresenter.h"
-#include "mxloopingsmkpresenter.h"
-#include "mxmidipresenter.h"
 #include "mxpresenter.h"
+#include "mxcompositepresenter.h"
+#include "mxvideopresenter.h"
+#include "mxflcpresenter.h"
 #include "mxsmkpresenter.h"
 #include "mxstillpresenter.h"
-#include "mxvideopresenter.h"
 #include "mxwavepresenter.h"
+#include "mxloopingflcpresenter.h"
+#include "mxloopingsmkpresenter.h"
+#include "mxmidipresenter.h"
+#include "mxloopingmidipresenter.h"
+#include "mxeventpresenter.h"
+
+DECOMP_PAD(Mxobjectfactory, 0, 5, 2)
 
 DECOMP_SIZE_ASSERT(MxObjectFactory, 0x38); // 100af1db
 

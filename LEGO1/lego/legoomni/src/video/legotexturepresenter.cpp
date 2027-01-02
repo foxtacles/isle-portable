@@ -1,8 +1,9 @@
+#include "decomp_pad.h"
+DECOMP_PAD(LegotexturepresenterFront, 0, 5, 2)
+
 #include "legotexturepresenter.h"
 
 #include "legovideomanager.h"
-#include "realtime/matrix4d.inl.h"
-#include "realtime/vectorlength.inl.h"
 #include "misc.h"
 #include "misc/legocontainer.h"
 #include "misc/legoimage.h"
@@ -10,6 +11,8 @@
 #include "mxcompositepresenter.h"
 #include "mxdirectx/mxdirect3d.h"
 #include "mxdssubscriber.h"
+
+DECOMP_PAD(Legotexturepresenter, 0, 2, 8)
 
 DECOMP_SIZE_ASSERT(LegoTexturePresenter, 0x54)
 DECOMP_SIZE_ASSERT(LegoNamedTexture, 0x14)
@@ -34,12 +37,12 @@ MxResult LegoTexturePresenter::Read(MxDSChunk& p_chunk)
 {
 	MxResult result = FAILURE;
 	LegoMemory storage(p_chunk.GetData(), p_chunk.GetLength());
+	LegoU32 i, numTextures;
 	LegoChar* textureName = NULL;
 	LegoS32 hardwareMode = VideoManager()->GetDirect3D()->AssignedDevice()->GetHardwareMode();
 
 	m_textures = new LegoNamedTextureList();
 
-	LegoU32 numTextures, i;
 	if (storage.Read(&numTextures, sizeof(LegoU32)) != SUCCESS) {
 		goto done;
 	}
@@ -87,12 +90,14 @@ done:
 	return result;
 }
 
+DECOMP_PAD(LegotexturepresenterStore, 0, 1, 9)
+
 // FUNCTION: LEGO1 0x1004f290
 MxResult LegoTexturePresenter::Store()
 {
 	LegoNamedTextureListCursor cursor(m_textures);
 	LegoNamedTexture* namedTexture;
-	VideoManager();
+	LegoS32 hardwareMode = VideoManager()->GetDirect3D()->AssignedDevice()->GetHardwareMode();
 
 	while (cursor.Next(namedTexture)) {
 		LegoTexture* texture = namedTexture->GetTexture();

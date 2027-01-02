@@ -1,3 +1,9 @@
+#include "decomp_pad.h"
+DECOMP_PAD(LegomainFront, 0, 6, 1)
+
+#include "misc.h"
+#undef DECOMP_PAD_ORDER_SHORTER
+#undef DECOMP_PAD_ORDER_A_LONGER_NAME
 #include "legomain.h"
 
 #include "3dmanager/lego3dmanager.h"
@@ -7,10 +13,11 @@
 #include "islepathactor.h"
 #include "legoanimationmanager.h"
 #include "legobuildingmanager.h"
-#include "legocharactermanager.h"
+#undef DECOMP_PAD_ORDER_LAST
 #include "legogamestate.h"
 #include "legoinputmanager.h"
 #include "legoobjectfactory.h"
+#include "legocharactermanager.h"
 #include "legopartpresenter.h"
 #include "legoplantmanager.h"
 #include "legosoundmanager.h"
@@ -19,7 +26,6 @@
 #include "legovideomanager.h"
 #include "legoworld.h"
 #include "legoworldlist.h"
-#include "misc.h"
 #include "misc/legocontainer.h"
 #include "mxactionnotificationparam.h"
 #include "mxautolock.h"
@@ -38,6 +44,22 @@
 
 #include <assert.h>
 
+#if defined(_MSC_VER) && _MSC_VER == MSVC420_VERSION
+// Destroying the elements of LegoTextureContainer's map and list does nothing. The calls and empty statements move
+// VC4.2's counter inside the map's and the list's destructor and erase, so their register choices can match together.
+DECOMP_PAD_CALLS(LegomainLegoOmni, 6, 9)
+
+inline void _Destroy(pair<const char* const, LegoTextureInfo*>* p_pair)
+{
+	DECOMP_PAD_C2(PadCallLegomainLegoOmni())
+}
+
+inline void _Destroy(pair<LegoTextureInfo*, int>* p_pair)
+{
+	DECOMP_PAD_C4(if (p_pair){})
+}
+#endif
+
 DECOMP_SIZE_ASSERT(LegoOmni, 0x140)
 DECOMP_SIZE_ASSERT(LegoOmni::WorldContainer, 0x1c)
 DECOMP_SIZE_ASSERT(LegoWorldList, 0x18)
@@ -51,6 +73,7 @@ using namespace Extensions;
 const char* g_current = "current";
 
 // FUNCTION: LEGO1 0x10058a00
+// FUNCTION: BETA10 0x1008d090
 LegoOmni::LegoOmni()
 {
 	Init();
@@ -179,6 +202,9 @@ void EmptyFunction(int p_unused)
 {
 }
 #endif
+
+DECOMP_PAD(LegomainCreate, 1, 6, 8)
+DECOMP_PAD_CALLS(LegomainCreate, 4, 3)
 
 // FUNCTION: LEGO1 0x10058e70
 // FUNCTION: BETA10 0x1008d6bf
@@ -394,6 +420,7 @@ LegoOmni* LegoOmni::GetInstance()
 }
 
 // FUNCTION: LEGO1 0x1005ad20
+// FUNCTION: BETA10 0x1008e575
 void LegoOmni::AddWorld(LegoWorld* p_world)
 {
 	assert(p_world);
@@ -403,6 +430,7 @@ void LegoOmni::AddWorld(LegoWorld* p_world)
 }
 
 // FUNCTION: LEGO1 0x1005adb0
+// FUNCTION: BETA10 0x1008e5ca
 void LegoOmni::DeleteWorld(LegoWorld* p_world)
 {
 	if (m_worldList) {
@@ -421,6 +449,7 @@ void LegoOmni::DeleteWorld(LegoWorld* p_world)
 }
 
 // FUNCTION: LEGO1 0x1005af10
+// FUNCTION: BETA10 0x1008e6ae
 void LegoOmni::RemoveWorld(const MxAtomId& p_atom, MxLong p_objectId)
 {
 	if (m_worldList) {
@@ -434,7 +463,7 @@ void LegoOmni::RemoveWorld(const MxAtomId& p_atom, MxLong p_objectId)
 			b.Next();
 
 			if ((p_objectId == -1 || world->GetEntityId() == p_objectId) &&
-				(!p_atom.GetInternal() || world->GetAtomId() == p_atom)) {
+				(p_atom == NULL || world->GetAtomId() == p_atom)) {
 				a.Detach();
 				delete world;
 			}
@@ -454,7 +483,7 @@ LegoWorld* LegoOmni::FindWorld(const MxAtomId& p_atom, MxS32 p_entityid)
 
 		while (cursor.Next(world)) {
 			if ((p_entityid == -1 || world->GetEntityId() == p_entityid) &&
-				(!p_atom.GetInternal() || world->GetAtomId() == p_atom)) {
+				(p_atom == NULL || world->GetAtomId() == p_atom)) {
 				return world;
 			}
 		}
@@ -463,15 +492,17 @@ LegoWorld* LegoOmni::FindWorld(const MxAtomId& p_atom, MxS32 p_entityid)
 	return NULL;
 }
 
+DECOMP_PAD(LegomainDeleteObject, 0, 6, 8)
+
 // FUNCTION: LEGO1 0x1005b1d0
-// STUB: BETA10 0x1008e93e
+// FUNCTION: BETA10 0x1008e93e
 void LegoOmni::DeleteObject(MxDSAction& p_dsAction)
 {
 	if (Extension<SiLoaderExt>::Call(SI::HandleDelete, p_dsAction).value_or(FALSE)) {
 		return;
 	}
 
-	if (p_dsAction.GetAtomId().GetInternal() != NULL) {
+	if (p_dsAction.GetAtomId() != NULL) {
 		LegoWorld* world = FindWorld(p_dsAction.GetAtomId(), p_dsAction.GetObjectId());
 		if (world) {
 			EndWorldPresenters(p_dsAction);
@@ -508,10 +539,9 @@ LegoROI* LegoOmni::FindROI(const char* p_name)
 {
 	const CompoundObject& rois =
 		((LegoVideoManager*) m_videoManager)->Get3DManager()->GetLego3DView()->GetViewManager()->GetROIs();
+	CompoundObject::const_iterator it;
 
 	if (p_name != NULL && *p_name != '\0' && rois.size() > 0) {
-		CompoundObject::const_iterator it;
-
 		for (it = rois.begin(); it != rois.end(); it++) {
 			LegoROI* roi = (LegoROI*) *it;
 			const char* name = roi->GetName();
@@ -546,6 +576,8 @@ MxEntity* LegoOmni::AddToWorld(const char* p_id, MxS32 p_entityId, MxPresenter* 
 
 	return world;
 }
+
+DECOMP_PAD(LegomainNotifyCurrentEntity, 0, 9, 9)
 
 // FUNCTION: LEGO1 0x1005b3a0
 // FUNCTION: BETA10 0x1008ec27
@@ -583,6 +615,8 @@ MxS32 LegoOmni::GetCurrPathInfo(LegoPathBoundary** p_path, MxS32& p_value)
 	return ::CurrentWorld()->GetCurrPathInfo(p_path, p_value);
 }
 
+DECOMP_PAD_CALLS(LegomainGetWorldName, 0, 4)
+
 // FUNCTION: LEGO1 0x1005b430
 const char* LegoOmni::GetWorldName(LegoOmni::World p_worldId)
 {
@@ -594,6 +628,8 @@ const char* LegoOmni::GetWorldName(LegoOmni::World p_worldId)
 
 	return NULL;
 }
+
+DECOMP_PAD(LegomainGetWorldAtom, 0, 2, 5)
 
 // FUNCTION: LEGO1 0x1005b460
 // FUNCTION: BETA10 0x1008edd8
@@ -730,6 +766,15 @@ void LegoOmni::Resume()
 	MxOmni::Resume();
 	SetAppCursor(e_cursorArrow);
 }
+
+DECOMP_PAD(LegomainEnd, 9, 9, 9)
+DECOMP_PAD(LegomainEnd1, 9, 9, 9)
+DECOMP_PAD(LegomainEnd2, 9, 9, 9)
+DECOMP_PAD(LegomainEnd3, 9, 9, 9)
+DECOMP_PAD(LegomainEnd4, 9, 9, 9)
+DECOMP_PAD(LegomainEnd5, 9, 9, 9)
+DECOMP_PAD(LegomainEnd6, 9, 9, 9)
+DECOMP_PAD(LegomainEnd7, 6, 9, 8)
 
 void LegoOmni::LoadSiLoader()
 {

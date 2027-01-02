@@ -1,15 +1,13 @@
-#include "viewlodlist.h"
-
 #include "tgl/tglvector.h"
 
-#include "realtime/matrix4d.inl.h"
-#include "realtime/vectorlength.inl.h"
+#include "viewlodlist.h"
+
 #include "mxgeometry/mxmatrix.h"
 
 #include "decomp.h"
-#include "viewlod.h"
 
 #include <stdio.h>
+#include "decomp_pad.h"
 
 DECOMP_SIZE_ASSERT(ViewLODListManager, 0x14)
 DECOMP_SIZE_ASSERT(LODListBase, 0x10)
@@ -32,6 +30,8 @@ inline void ViewLODList::Dump(void (*pTracer)(const char*, ...)) const
 	}
 }
 #endif
+
+DECOMP_PAD_CALLS(ViewlodlistViewLODListManager, 0, 1)
 
 // FUNCTION: LEGO1 0x100a6fd0
 // FUNCTION: BETA10 0x101783a3
@@ -66,6 +66,8 @@ ViewLODListManager::~ViewLODListManager()
 
 	assert(m_map.begin() == m_map.end());
 }
+
+DECOMP_PAD_CALLS(ViewlodlistCreate, 0, 5)
 
 // FUNCTION: LEGO1 0x100a72c0
 // FUNCTION: BETA10 0x101785ef
@@ -109,6 +111,8 @@ ViewLODList* ViewLODListManager::Create(const ROIName& rROIName, int lodCount)
 	return pLODList;
 }
 
+DECOMP_PAD(ViewlodlistLookup, 0, 1, 2)
+
 // FUNCTION: LEGO1 0x100a75b0
 // FUNCTION: BETA10 0x101787d8
 ViewLODList* ViewLODListManager::Lookup(const ROIName& p_roiName) const
@@ -128,6 +132,8 @@ ViewLODList* ViewLODListManager::Lookup(const ROIName& p_roiName) const
 
 	return pLODList;
 }
+
+DECOMP_PAD_CALLS(ViewlodlistDestroy, 1, 4)
 
 // FUNCTION: LEGO1 0x100a7680
 // FUNCTION: BETA10 0x1017886b
@@ -156,3 +162,5 @@ unsigned char ViewLODListManager::Destroy(ViewLODList* lodList)
 
 	return deleted;
 }
+
+DECOMP_PAD(ViewlodlistEnd, 0, 9, 6)

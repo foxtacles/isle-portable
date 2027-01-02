@@ -1,6 +1,7 @@
 #include "mxbackgroundaudiomanager.h"
 
 #include "legomain.h"
+#include "legosoundmanager.h"
 #include "misc.h"
 #include "mxaudiopresenter.h"
 #include "mxdssound.h"
@@ -11,6 +12,9 @@
 #include "mxticklemanager.h"
 #include "mxutilities.h"
 #include "mxwavepresenter.h"
+#include "decomp_pad.h"
+
+DECOMP_PAD(Mxbackgroundaudiomanager, 0, 1, 1)
 
 DECOMP_SIZE_ASSERT(MxBackgroundAudioManager, 0x150)
 
@@ -55,7 +59,7 @@ MxResult MxBackgroundAudioManager::Create(MxAtomId& p_script, MxU32 p_frequencyM
 // FUNCTION: BETA10 0x100e87cc
 MxResult MxBackgroundAudioManager::OpenMusic(MxAtomId& p_script)
 {
-	if (m_script.GetInternal()) {
+	if (m_script != NULL) {
 		DestroyMusic();
 	}
 
@@ -73,7 +77,7 @@ MxResult MxBackgroundAudioManager::OpenMusic(MxAtomId& p_script)
 // FUNCTION: BETA10 0x100e8859
 void MxBackgroundAudioManager::DestroyMusic()
 {
-	if (m_script.GetInternal()) {
+	if (m_script != NULL) {
 		MxDSAction ds;
 		ds.SetAtomId(m_script);
 		ds.SetInstance(-2);

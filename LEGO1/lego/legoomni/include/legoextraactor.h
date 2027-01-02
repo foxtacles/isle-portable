@@ -31,6 +31,7 @@ public:
 	}
 
 	// FUNCTION: LEGO1 0x1002b7d0
+	// FUNCTION: BETA10 0x100831e0
 	MxBool IsA(const char* p_name) const override // vtable+0x10
 	{
 		return !strcmp(p_name, LegoExtraActor::ClassName()) || LegoAnimActor::IsA(p_name);
@@ -61,9 +62,11 @@ public:
 	void Restart();
 	inline void InitializeReassemblyAnim();
 
+	// FUNCTION: BETA10 0x1004a310
 	void SetPathWalkingMode(MxU8 p_pathWalkingMode) { m_pathWalkingMode = p_pathWalkingMode; }
 
 	// SYNTHETIC: LEGO1 0x1002b760
+	// SYNTHETIC: BETA10 0x10083260
 	// LegoExtraActor::`scalar deleting destructor'
 
 private:

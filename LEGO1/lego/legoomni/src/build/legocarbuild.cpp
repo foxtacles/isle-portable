@@ -33,6 +33,9 @@
 #include <isle.h>
 #include <stdio.h>
 #include <vec.h>
+#include "decomp_pad.h"
+
+DECOMP_PAD(Legocarbuild, 0, 2, 7)
 
 // Names and values verified by BETA10 0x1006d742.
 // Note that these were probably hard-coded numbers in the original.
@@ -40,10 +43,6 @@
 #define DuneBugy_Actor DunecarScript::c_DuneBugy_Actor
 #define Jetski_Actor JetskiScript::c_Jetski_Actor
 #define RaceCar_Actor RacecarScript::c_RaceCar_Actor
-
-DECOMP_SIZE_ASSERT(LegoCarBuild, 0x34c)
-DECOMP_SIZE_ASSERT(LegoVehicleBuildState, 0x50)
-DECOMP_SIZE_ASSERT(LegoCarBuild::LookupTableActions, 0x1c);
 
 // These four structs can be matched to the vehicle types using BETA10 0x10070520
 
@@ -1750,3 +1749,9 @@ MxResult LegoVehicleBuildState::Serialize(LegoStorage* p_storage)
 
 	return SUCCESS;
 }
+
+DECOMP_SIZE_ASSERT(LegoCarBuild, 0x34c)
+DECOMP_SIZE_ASSERT(LegoVehicleBuildState, 0x50)
+DECOMP_SIZE_ASSERT(LegoCarBuild::LookupTableActions, 0x1c);
+
+DECOMP_PAD(LegocarbuildEnd, 0, 0, 5)

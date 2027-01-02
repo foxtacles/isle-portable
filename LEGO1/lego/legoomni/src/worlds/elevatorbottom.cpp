@@ -15,8 +15,6 @@
 #include "mxtransitionmanager.h"
 #include "mxvariabletable.h"
 
-DECOMP_SIZE_ASSERT(ElevatorBottom, 0xfc)
-
 // FUNCTION: LEGO1 0x10017e90
 ElevatorBottom::ElevatorBottom()
 {
@@ -107,7 +105,7 @@ MxLong ElevatorBottom::HandleControl(LegoControlManagerNotificationParam& p_para
 				state = (Act1State*) gs->CreateState("Act1State");
 			}
 
-			state->SetElevatorFloor(Act1State::c_floor1);
+			state->m_elevFloor = Act1State::c_floor1;
 			m_destLocation = LegoGameState::e_elevride;
 			TransitionManager()->StartTransition(MxTransitionManager::e_mosaic, 50, FALSE, FALSE);
 			VariableTable()->SetVariable(g_varCAMERALOCATION, "LCAMZI1,90");
@@ -142,3 +140,5 @@ MxBool ElevatorBottom::Escape()
 	m_destLocation = LegoGameState::e_infomain;
 	return TRUE;
 }
+
+DECOMP_SIZE_ASSERT(ElevatorBottom, 0xfc)

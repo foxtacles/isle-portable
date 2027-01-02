@@ -1,9 +1,23 @@
+#include "decomp_pad.h"
+DECOMP_PAD(LegocontrolmanagerFront, 0, 0, 3)
+
+#include "compat.h"
+#include "mxparam.h"
+#include "mxtypes.h"
+#include "mxnotificationparam.h"
+DECOMP_PAD(LegocontrolmanagerBeforeIncludes, 0, 2, 4)
+DECOMP_PAD(LegocontrolmanagerFrontFiller, 0, 1, 1)
+DECOMP_PAD(LegocontrolmanagerAheadOfIncludes, 0, 0, 2)
+#include "legoeventnotificationparam.h"
+#include "decomp.h"
+#include "mxcriticalsection.h"
+#include "mxutilities.h"
+DECOMP_PAD(LegocontrolmanagerLeadIn, 0, 0, 4)
+#include "legoinputmanager.h"
 #include "legocontrolmanager.h"
 
 #include "legoeventnotificationparam.h"
 #include "legovideomanager.h"
-#include "realtime/matrix4d.inl.h"
-#include "realtime/vectorlength.inl.h"
 #include "misc.h"
 #include "mxcontrolpresenter.h"
 #include "mxdsaction.h"
@@ -66,6 +80,8 @@ void LegoControlManager::Unregister(MxCore* p_listener)
 		cursor.Detach();
 	}
 }
+
+DECOMP_PAD(LegocontrolmanagerHandleButtonDown, 0, 0, 9)
 
 // FUNCTION: LEGO1 0x10029210
 // FUNCTION: BETA10 0x1007c406
@@ -138,15 +154,12 @@ void LegoControlManager::Notify()
 // FUNCTION: BETA10 0x1007c81b
 void LegoControlManager::UpdateEnabledChild(MxU32 p_objectId, const char* p_atom, MxS16 p_enabledChild)
 {
-	const char* const& atom = p_atom;
 	if (m_presenterList) {
 		MxPresenterListCursor cursor(m_presenterList);
 		MxPresenter* control;
 
 		while (cursor.Next(control)) {
-			MxDSAction* action = control->GetAction();
-
-			if (action->GetObjectId() == p_objectId && action->GetAtomId().GetInternal() == atom) {
+			if (control->GetAction()->GetObjectId() == p_objectId && control->GetAction()->GetAtomId() == p_atom) {
 				((MxControlPresenter*) control)->UpdateEnabledChild(p_enabledChild);
 
 				if (((MxControlPresenter*) control)->GetEnabledChild() == 0) {
@@ -221,7 +234,7 @@ MxBool LegoControlManager::HandleButtonUp()
 
 	while (cursor.Next(presenter)) {
 		if (presenter->GetAction() && presenter->GetAction()->GetObjectId() == g_clickedObjectId &&
-			presenter->GetAction()->GetAtomId().GetInternal() == g_clickedAtom) {
+			presenter->GetAction()->GetAtomId() == g_clickedAtom) {
 			if (((MxControlPresenter*) presenter)->Notify(&m_event, m_handledPresenter)) {
 				Notify();
 			}

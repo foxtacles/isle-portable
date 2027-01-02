@@ -1,11 +1,12 @@
+#include "decomp_pad.h"
+DECOMP_PAD(LegoanimmmpresenterPrologue, 2, 1, 5)
+
 #include "legoanimmmpresenter.h"
 
 #include "3dmanager/lego3dmanager.h"
 #include "decomp.h"
 #include "define.h"
 #include "extensions/thirdpersoncamera.h"
-#include "realtime/matrix4d.inl.h"
-#include "realtime/vectorlength.inl.h"
 #include "islepathactor.h"
 #include "legoanimationmanager.h"
 #include "legoanimpresenter.h"
@@ -433,6 +434,8 @@ MxBool LegoAnimMMPresenter::WaitForPresenterIdle(MxLong p_time)
 	return TRUE;
 }
 
+DECOMP_PAD(LegoanimmmpresenterPlaceUserActor, 0, 1, 1)
+
 // FUNCTION: LEGO1 0x1004b6d0
 // FUNCTION: BETA10 0x1004ce18
 MxBool LegoAnimMMPresenter::PlaceUserActor(MxLong p_time)
@@ -546,3 +549,5 @@ void LegoAnimMMPresenter::RestoreUserActor()
 {
 	PlaceUserActor(0);
 }
+
+DECOMP_PAD(LegoanimmmpresenterEnd, 0, 0, 4)

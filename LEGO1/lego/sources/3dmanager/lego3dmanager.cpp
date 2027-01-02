@@ -1,11 +1,13 @@
 // Lego3DManager.cpp : implementation file
 //
 #include "lego3dmanager.h"
-#include "realtime/matrix4d.inl.h"
 
 #include "decomp.h"
 #include "viewmanager/viewlodlist.h"
 #include "viewmanager/viewmanager.h"
+#include "decomp_pad.h"
+
+DECOMP_PAD(Lego3dmanager, 0, 0, 1)
 
 DECOMP_SIZE_ASSERT(Lego3DManager, 0x10);
 
@@ -34,6 +36,7 @@ BOOL InitializeCreateStruct(
 //////////////////////////////////////////////////////////////////////////////
 
 // FUNCTION: LEGO1 0x100ab320
+// FUNCTION: BETA10 0x1017b72b
 Lego3DManager::Lego3DManager()
 {
 	// Tgl things

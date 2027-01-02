@@ -1,8 +1,12 @@
+#include "decomp_pad.h"
+
 #include "legodxinfo.h"
 
 #include <SDL3/SDL_cpuinfo.h>
 #include <assert.h>
 #include <stdio.h> // for vsprintf
+
+DECOMP_PAD(Legodxinfo, 1, 1, 4)
 
 // File name validated by BETA10 0x1011cba3; directory unknown
 
@@ -111,6 +115,8 @@ int LegoDeviceEnumerate::GetDevice(int p_deviceNum, MxDriver*& p_driver, Direct3
 
 	return -1;
 }
+
+DECOMP_PAD(LegodxinfoFormatDeviceName, 0, 0, 9)
 
 // FUNCTION: CONFIG 0x004027d0
 // FUNCTION: BETA10 0x1011cb70

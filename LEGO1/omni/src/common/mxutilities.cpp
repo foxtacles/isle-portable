@@ -9,6 +9,9 @@
 #include "mxpresenterlist.h"
 
 #include <assert.h>
+#include "decomp_pad.h"
+
+DECOMP_PAD(Mxutilities, 1, 3, 5)
 
 LegoSdlEvents g_legoSdlEvents;
 
@@ -80,6 +83,8 @@ void MakeSourceName(char* p_output, const char* p_input)
 		*extLoc = 0;
 	}
 }
+
+DECOMP_PAD(MxutilitiesKeyValueStringParse, 0, 1, 0)
 
 // FUNCTION: LEGO1 0x100b7050
 // FUNCTION: BETA10 0x10136c19

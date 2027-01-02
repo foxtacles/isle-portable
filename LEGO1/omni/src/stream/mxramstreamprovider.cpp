@@ -6,6 +6,9 @@
 #include "mxmain.h"
 #include "mxstreamcontroller.h"
 #include "mxutilities.h"
+#include "decomp_pad.h"
+
+DECOMP_PAD(Mxramstreamprovider, 0, 0, 1)
 
 DECOMP_SIZE_ASSERT(MxStreamProvider, 0x10)
 DECOMP_SIZE_ASSERT(MxRAMStreamProvider, 0x24)
@@ -18,30 +21,6 @@ MxRAMStreamProvider::MxRAMStreamProvider()
 	m_pBufferOfFileSize = NULL;
 	m_lengthInDWords = 0;
 	m_bufferForDWords = NULL;
-}
-
-// FUNCTION: LEGO1 0x100d0930
-MxU32 MxRAMStreamProvider::GetFileSize()
-{
-	return m_fileSize;
-}
-
-// FUNCTION: LEGO1 0x100d0940
-MxS32 MxRAMStreamProvider::GetStreamBuffersNum()
-{
-	return 1;
-}
-
-// FUNCTION: LEGO1 0x100d0950
-MxU32 MxRAMStreamProvider::GetLengthInDWords()
-{
-	return m_lengthInDWords;
-}
-
-// FUNCTION: LEGO1 0x100d0960
-MxU32* MxRAMStreamProvider::GetBufferForDWords()
-{
-	return m_bufferForDWords;
 }
 
 // FUNCTION: LEGO1 0x100d0a50

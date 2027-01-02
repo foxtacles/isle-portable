@@ -1,3 +1,6 @@
+#include "decomp_pad.h"
+DECOMP_PAD(IsleFront, 0, 0, 5)
+
 #include "isle.h"
 
 #include "3dmanager/lego3dmanager.h"
@@ -283,10 +286,10 @@ void Isle::ReadyWorld()
 {
 	LegoWorld::ReadyWorld();
 
-	if (m_act1state->IsSpawnInInfocenter()) {
+	if (m_act1state->m_spawnInInfocenter) {
 		GameState()->SwitchArea(LegoGameState::e_infomain);
-		m_act1state->SetState(Act1State::e_none);
-		m_act1state->SetSpawnInInfocenter(FALSE);
+		m_act1state->m_state = Act1State::e_none;
+		m_act1state->m_spawnInInfocenter = FALSE;
 	}
 	else if (GameState()->GetLoadedAct() != LegoGameState::e_act1) {
 		EnableAnimations(TRUE);
@@ -549,6 +552,8 @@ MxLong Isle::HandlePathStruct(LegoPathStructNotificationParam& p_param)
 	return result;
 }
 
+DECOMP_PAD(IsleEnable, 0, 1, 5)
+
 // FUNCTION: LEGO1 0x10031820
 // FUNCTION: BETA10 0x10034158
 void Isle::Enable(MxBool p_enable)
@@ -735,9 +740,12 @@ void Isle::Enable(MxBool p_enable)
 
 			if (GameState()->m_currentArea == LegoGameState::e_pizzeriaExterior) {
 				AnimationManager()->SpawnMamaPapa(NULL);
+				break;
 			}
-			else if (GameState()->m_currentArea == LegoGameState::e_vehicleExited) {
-				Mx3DPointFloat position(UserActor()->GetROI()->GetWorldPosition());
+
+			if (GameState()->m_currentArea == LegoGameState::e_vehicleExited) {
+				LegoROI* roi = UserActor()->GetROI();
+				Mx3DPointFloat position(roi->GetWorldPosition());
 
 				Mx3DPointFloat sub(-21.375f, 0.0f, -41.75f);
 				sub -= position;
@@ -747,7 +755,8 @@ void Isle::Enable(MxBool p_enable)
 
 				Mx3DPointFloat sub2(98.874992f, 0.0f, -46.156292f);
 				sub2 -= position;
-				if (sub2.LenSquared() < 1024.0f) {
+				float len = sub2.LenSquared();
+				if (len < 1024.0f) {
 					AnimationManager()->SpawnBrickster(NULL);
 				}
 			}
@@ -1860,6 +1869,8 @@ void Act1State::PlaceActors()
 		}
 	}
 }
+
+DECOMP_PAD(IsleEnd, 0, 0, 9)
 
 void Act1State::UpdatePlanes()
 {

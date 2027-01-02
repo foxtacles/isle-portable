@@ -34,6 +34,21 @@ public:
 	void CopyFrom(MxDSAction& p_dsAction);
 	MxDSAction& operator=(MxDSAction& p_dsAction);
 
+	// FUNCTION: LEGO1 0x100ad940
+	// FUNCTION: BETA10 0x1012bc50
+	virtual MxLong GetDuration() { return m_duration; } // vtable+0x24
+
+	// FUNCTION: LEGO1 0x100ad950
+	// FUNCTION: BETA10 0x1012bc90
+	virtual void SetDuration(MxLong p_duration) { m_duration = p_duration; } // vtable+0x28
+
+	virtual MxDSAction* Clone();                    // vtable+0x2c
+	virtual void MergeFrom(MxDSAction& p_dsAction); // vtable+0x30
+
+	// FUNCTION: LEGO1 0x100ad960
+	// FUNCTION: BETA10 0x1012bcc0
+	virtual MxBool HasId(MxU32 p_objectId) { return m_objectId == p_objectId; } // vtable+0x34
+
 	// FUNCTION: LEGO1 0x100ad980
 	// FUNCTION: BETA10 0x1012bcf0
 	const char* ClassName() const override // vtable+0x0c
@@ -52,14 +67,16 @@ public:
 	undefined4 VTable0x14() override;                          // vtable+0x14
 	MxU32 GetSizeOnDisk() override;                            // vtable+0x18
 	void Deserialize(MxU8*& p_source, MxS16 p_flags) override; // vtable+0x1c
-	virtual MxLong GetDuration();                              // vtable+0x24
-	virtual void SetDuration(MxLong p_duration);               // vtable+0x28
-	virtual MxDSAction* Clone();                               // vtable+0x2c
-	virtual void MergeFrom(MxDSAction& p_dsAction);            // vtable+0x30
-	virtual MxBool HasId(MxU32 p_objectId);                    // vtable+0x34
-	virtual void SetTimeStarted(MxLong p_timeStarted);         // vtable+0x38
-	virtual MxLong GetTimeStarted();                           // vtable+0x3c
-	virtual MxLong GetElapsedTime();                           // vtable+0x40
+
+	// FUNCTION: LEGO1 0x100ada40
+	// FUNCTION: BETA10 0x1012bdf0
+	virtual void SetTimeStarted(MxLong p_timeStarted) { m_timeStarted = p_timeStarted; } // vtable+0x38
+
+	// FUNCTION: LEGO1 0x100ada50
+	// FUNCTION: BETA10 0x1012be20
+	virtual MxLong GetTimeStarted() { return m_timeStarted; } // vtable+0x3c
+
+	virtual MxLong GetElapsedTime(); // vtable+0x40
 
 	void AppendExtra(MxU16 p_extraLength, const char* p_extraData);
 
@@ -106,9 +123,16 @@ public:
 	// FUNCTION: BETA10 0x10015430
 	void SetUp(const Vector3& p_up) { m_up = p_up; }
 
+	// FUNCTION: BETA10 0x10132360
 	MxCore* GetNotificationObject() { return m_notificationObject; }
+
+	// FUNCTION: BETA10 0x100e9be0
 	void SetNotificationObject(MxCore* p_notificationObject) { m_notificationObject = p_notificationObject; }
+
+	// FUNCTION: BETA10 0x10132380
 	MxCore* GetOrigin() { return m_origin; }
+
+	// FUNCTION: BETA10 0x1004dad0
 	void SetOrigin(MxCore* p_origin) { m_origin = p_origin; }
 
 	MxBool IsLooping() const { return m_flags & c_looping; }

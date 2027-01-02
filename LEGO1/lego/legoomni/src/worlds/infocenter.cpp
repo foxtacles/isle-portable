@@ -1,3 +1,5 @@
+#include "decomp_pad.h"
+
 #include "infocenter.h"
 
 #include "act3.h"
@@ -31,6 +33,8 @@
 #include "scripts.h"
 #include "sndanim_actions.h"
 #include "viewmanager/viewmanager.h"
+
+DECOMP_PAD(Infocenter, 3, 1, 4)
 
 DECOMP_SIZE_ASSERT(Infocenter, 0x1d8)
 DECOMP_SIZE_ASSERT(InfocenterMapEntry, 0x18)
@@ -532,7 +536,7 @@ void Infocenter::ReadyWorld()
 #endif
 		GameState()->FindLoadedAct();
 
-		if (act2State && act2State->GetState() == LegoAct2State::c_badEnding) {
+		if (act2State && act2State->m_state == LegoAct2State::c_badEnding) {
 			bg->Enable(TRUE);
 			PlayCutscene(IntroScript::c_BadEnd_Movie, TRUE);
 			m_state->m_step = InfocenterState::e_playCutscene;
@@ -580,14 +584,14 @@ void Infocenter::ReadyWorld()
 #endif
 		GameState()->FindLoadedAct();
 
-		if (act3State && act3State->GetState() == Act3State::e_badEnding) {
+		if (act3State && act3State->m_state == Act3State::e_badEnding) {
 			bg->Enable(TRUE);
 			PlayCutscene(IntroScript::c_BadEnd_Movie, TRUE);
 			m_state->m_step = InfocenterState::e_playCutscene;
 			return;
 		}
 
-		if (act3State && act3State->GetState() == Act3State::e_goodEnding) {
+		if (act3State && act3State->m_state == Act3State::e_goodEnding) {
 			bg->Enable(TRUE);
 			PlayCutscene(IntroScript::c_GoodEnd_Movie, TRUE);
 			m_state->m_step = InfocenterState::e_playCutscene;
@@ -1512,6 +1516,9 @@ void Infocenter::StartCredits()
 	InvokeAction(Extra::e_opendisk, *g_creditsScript, CreditsScript::c_LegoCredits, NULL);
 	SetAppCursor(VideoManager()->GetDrawCursor() ? e_cursorNone : e_cursorArrow);
 }
+
+DECOMP_PAD(InfocenterStopCredits, 9, 9, 9)
+DECOMP_PAD(InfocenterStopCredits1, 0, 5, 0)
 
 // FUNCTION: LEGO1 0x10071250
 void Infocenter::StopCredits()

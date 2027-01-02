@@ -25,6 +25,7 @@
 
 #include <stdio.h>
 #include <vec.h>
+#include "decomp_pad.h"
 
 DECOMP_SIZE_ASSERT(Act3, 0x4274)
 DECOMP_SIZE_ASSERT(Act3State, 0x0c)
@@ -108,6 +109,8 @@ MxU8 g_copSelector = 0;
 // GLOBAL: LEGO1 0x100d95e8
 const Act3Script::Script g_explanationAnimations[] =
 	{Act3Script::c_tlp053in_RunAnim, Act3Script::c_tlp064la_RunAnim, Act3Script::c_tlp068in_RunAnim};
+
+DECOMP_PAD(Act3Insert, 0, 0, 4)
 
 // FUNCTION: LEGO1 0x10071d40
 void Act3List::Insert(MxS32 p_objectId, Act3ListElement::InsertMode p_option)
@@ -238,6 +241,8 @@ void Act3List::RemoveByObjectIdOrFirst(MxU32 p_objectId)
 		}
 	}
 }
+
+DECOMP_PAD_CALLS(Act3Act3, 2, 3)
 
 // FUNCTION: LEGO1 0x10072270
 // FUNCTION: BETA10 0x10015470
@@ -379,6 +384,8 @@ MxResult Act3::ShootPizza(LegoPathController* p_controller, Vector3& p_location,
 
 	return FAILURE;
 }
+
+DECOMP_PAD(Act3ShootDonut, 0, 1, 5)
 
 // FUNCTION: LEGO1 0x10072980
 // FUNCTION: BETA10 0x10015c69
@@ -909,8 +916,9 @@ void Act3::DisableHelicopterDot()
 void Act3::Enable(MxBool p_enable)
 {
 	MxS32 i;
+	MxBool enabled = m_disabledObjects.empty();
 
-	if ((MxBool) m_disabledObjects.empty() == p_enable) {
+	if (enabled == p_enable) {
 		return;
 	}
 
@@ -919,7 +927,8 @@ void Act3::Enable(MxBool p_enable)
 	if (p_enable) {
 		MxS32 j;
 
-		if (GameState()->m_previousArea == LegoGameState::e_infomain) {
+		LegoGameState::Area previousArea = GameState()->m_previousArea;
+		if (previousArea == LegoGameState::e_infomain) {
 			GameState()->StopArea(LegoGameState::e_infomain);
 		}
 
@@ -972,7 +981,8 @@ void Act3::Enable(MxBool p_enable)
 			}
 
 			PlaceActor(m_copter);
-			m_copter->GetBoundary()->AddActor(m_copter);
+			LegoPathBoundary* boundary = m_copter->GetBoundary();
+			boundary->AddActor(m_copter);
 
 			InputManager()->SetWorld(this);
 			InputManager()->Register(this);
@@ -983,7 +993,8 @@ void Act3::Enable(MxBool p_enable)
 	}
 	else {
 		SetUserActor(NULL);
-		BackgroundAudioManager()->Stop();
+		MxBackgroundAudioManager* audioManager = BackgroundAudioManager();
+		audioManager->Stop();
 		m_time = Timer()->GetTime();
 		TickleManager()->UnregisterClient(this);
 	}
@@ -1004,3 +1015,5 @@ MxBool Act3::Escape()
 	m_destLocation = LegoGameState::e_infomain;
 	return TRUE;
 }
+
+DECOMP_PAD(Act3End, 0, 0, 9)

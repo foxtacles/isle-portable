@@ -29,7 +29,7 @@ public:
 		m_next = p_next;
 	}
 
-	T GetValue() { return this->m_obj; }
+	T GetValue();
 	MxListEntry* GetNext() { return m_next; }
 	MxListEntry* GetPrev() { return m_prev; }
 
@@ -42,6 +42,12 @@ private:
 	MxListEntry* m_prev;
 	MxListEntry* m_next;
 };
+
+template <class T>
+inline T MxListEntry<T>::GetValue()
+{
+	return this->m_obj;
+}
 
 // SIZE 0x18
 template <class T>

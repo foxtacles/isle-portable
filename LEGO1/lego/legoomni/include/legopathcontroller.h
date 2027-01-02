@@ -24,7 +24,7 @@ class Vector3;
 struct LegoPathCtrlEdge : public LegoOrientedEdge {};
 
 struct LegoPathCtrlEdgeCompare {
-	MxU32 operator()(const LegoPathCtrlEdge* p_lhs, const LegoPathCtrlEdge* p_rhs) const
+	MxU32 operator()(LegoPathCtrlEdge* const& p_lhs, LegoPathCtrlEdge* const& p_rhs) const
 	{
 		return (COMPARE_POINTER_TYPE) p_lhs < (COMPARE_POINTER_TYPE) p_rhs;
 	}
@@ -40,6 +40,7 @@ public:
 	// SIZE 0x08
 	struct CtrlBoundary {
 		// FUNCTION: LEGO1 0x10046dc0
+		// FUNCTION: BETA10 0x100bc3c0
 		CtrlBoundary()
 		{
 			m_controller = NULL;
@@ -53,6 +54,7 @@ public:
 	// SIZE 0x08
 	struct CtrlEdge {
 		// FUNCTION: LEGO1 0x10046dd0
+		// FUNCTION: BETA10 0x100bc400
 		CtrlEdge()
 		{
 			m_controller = NULL;
@@ -101,6 +103,29 @@ public:
 		MxS32 p_dest,
 		float p_destScale
 	);
+
+private:
+	LegoPathBoundary* m_boundaries; // 0x08
+	LegoPathCtrlEdge* m_edges;      // 0x0c
+	Mx3DPointFloat* m_nodes;        // 0x10
+	LegoPathStruct* m_structs;      // 0x14
+	MxU16 m_numL;                   // 0x18 Number of boundaries
+	MxU16 m_numE;                   // 0x1a Number of edges
+	MxU16 m_numN;                   // 0x1c Number of nodes
+	MxU16 m_numT;                   // 0x1e Number of structs
+	LegoPathCtrlEdgeSet m_pfsE;     // 0x20
+	LegoPathActorSet m_actors;      // 0x30
+
+	// Names verified by BETA10
+	static CtrlBoundary* g_ctrlBoundariesA;
+	static CtrlEdge* g_ctrlEdgesA;
+
+	static const char* g_ctrlBoundariesNamesA[];
+	static const char* g_ctrlBoundariesNamesB[];
+	static CtrlBoundary* g_ctrlBoundariesB;
+	static CtrlEdge* g_ctrlEdgesB;
+
+public:
 	MxResult PlaceActor(
 		LegoPathActor* p_actor,
 		LegoAnimPresenter* p_presenter,
@@ -135,6 +160,12 @@ public:
 		LegoPathBoundary*& p_boundary
 	);
 	MxResult FindIntersectionBoundary(
+		Vector3& p_location,
+		Vector3& p_direction,
+		LegoPathBoundary*& p_boundary,
+		Mx3DPointFloat& p_intersectionPoint
+	);
+	MxResult FindIntersectionBoundary(
 		Vector3& p_param1,
 		Vector3& p_param2,
 		Mx3DPointFloat* p_param3,
@@ -166,6 +197,7 @@ private:
 	MxResult ReadBoundaries(LegoStorage* p_storage);
 	static MxResult ReadVector(LegoStorage* p_storage, Mx3DPointFloat& p_vec);
 	static MxResult ReadVector(LegoStorage* p_storage, Mx4DPointFloat& p_vec);
+	static MxResult FUN_100b88de();
 
 	// FUNCTION: BETA10 0x100c16f0
 	static MxU32 IsBetween(MxFloat p_v, MxFloat p_a, MxFloat p_b)
@@ -191,26 +223,6 @@ private:
 			return p_v1 > p_v2;
 		}
 	}
-
-	LegoPathBoundary* m_boundaries; // 0x08
-	LegoPathCtrlEdge* m_edges;      // 0x0c
-	Mx3DPointFloat* m_nodes;        // 0x10
-	LegoPathStruct* m_structs;      // 0x14
-	MxU16 m_numL;                   // 0x18 Number of boundaries
-	MxU16 m_numE;                   // 0x1a Number of edges
-	MxU16 m_numN;                   // 0x1c Number of nodes
-	MxU16 m_numT;                   // 0x1e Number of structs
-	LegoPathCtrlEdgeSet m_pfsE;     // 0x20
-	LegoPathActorSet m_actors;      // 0x30
-
-	// Names verified by BETA10
-	static CtrlBoundary* g_ctrlBoundariesA;
-	static CtrlEdge* g_ctrlEdgesA;
-
-	static const char* g_ctrlBoundariesNamesA[];
-	static const char* g_ctrlBoundariesNamesB[];
-	static CtrlBoundary* g_ctrlBoundariesB;
-	static CtrlEdge* g_ctrlEdgesB;
 };
 
 // clang-format off
@@ -263,9 +275,11 @@ private:
 // LegoPathCtrlEdge::`vector deleting destructor'
 
 // SYNTHETIC: LEGO1 0x100479d0
+// SYNTHETIC: BETA10 0x100bd1f0
 // LegoPathCtrlEdge::LegoPathCtrlEdge
 
 // SYNTHETIC: LEGO1 0x10047a30
+// SYNTHETIC: BETA10 0x100bd280
 // LegoPathCtrlEdge::~LegoPathCtrlEdge
 
 // SYNTHETIC: LEGO1 0x10047ae0

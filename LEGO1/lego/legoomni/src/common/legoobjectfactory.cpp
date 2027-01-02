@@ -1,100 +1,117 @@
+// The filler between the headers gives the vtables the order they have in the original, see decomp_pad.h.
+#include "decomp_pad.h"
 #include "legoobjectfactory.h"
 
-// Headers need to be included in a certain order to match the original binary.
-// Some of the following headers were probably not directly included,
-// but were included from one of the higher level classes. We should attempt
-// to reverse engineer the inclusion "graph" at some point. Until then, to maintain
-// correct order in the binary, we include them in the order we want here.
-#include "mxpresenter.h"
-#include "legoentity.h"
-#include "legopathactor.h"
-// The below header inclusions should be sound.
-#include "legoanimpresenter.h"
-#include "mxcompositemediapresenter.h"
-#include "legoactorpresenter.h"
-#include "legomodelpresenter.h"
-#include "legotexturepresenter.h"
-#include "legopartpresenter.h"
-#include "legoactioncontrolpresenter.h"
-#include "lego3dwavepresenter.h"
-#include "jetskirace.h"
-#include "carrace.h"
-#include "score.h"
-#include "legoact2.h"
-#include "helicopter.h"
-#include "act2policestation.h"
-#include "act3.h"
-#include "doors.h"
-#include "pizzeria.h"
-#include "buildings.h"
-#include "jukebox.h"
-
-#include "act2actor.h"
-#include "act2brick.h"
-#include "act2genactor.h"
-#include "act2policestation.h"
-#include "act3.h"
-#include "act3actors.h"
-#include "ambulance.h"
-#include "bike.h"
-#include "buildings.h"
-#include "bumpbouy.h"
-#include "carrace.h"
 #include "decomp.h"
-#include "doors.h"
-#include "dunebuggy.h"
-#include "elevatorbottom.h"
-#include "gasstation.h"
-#include "helicopter.h"
-#include "historybook.h"
-#include "hospital.h"
-#include "infocenter.h"
-#include "infocenterdoor.h"
-#include "isle.h"
-#include "jetski.h"
-#include "jetskirace.h"
-#include "jukebox.h"
-#include "jukeboxentity.h"
-#include "lego3dwavepresenter.h"
-#include "legoact2.h"
-#include "legoactioncontrolpresenter.h"
-#include "legoactor.h"
-#include "legoactorpresenter.h"
-#include "legoanimactor.h"
-#include "legoanimationmanager.h"
-#include "legoanimmmpresenter.h"
-#include "legoanimpresenter.h"
-#include "legocarbuild.h"
-#include "legocarbuildpresenter.h"
+DECOMP_PAD(Legoobjectfactory01, 0, 0, 3)
+#include "mxpresenter.h"
+DECOMP_PAD(Legoobjectfactory02, 0, 0, 2)
 #include "legoentity.h"
-#include "legoentitypresenter.h"
-#include "legoflctexturepresenter.h"
-#include "legoloadcachesoundpresenter.h"
-#include "legometerpresenter.h"
-#include "legomodelpresenter.h"
-#include "legopalettepresenter.h"
-#include "legopartpresenter.h"
 #include "legopathactor.h"
-#include "legopathpresenter.h"
-#include "legophonemepresenter.h"
-#include "legoracers.h"
-#include "legoracespecial.h"
-#include "legotexturepresenter.h"
+DECOMP_PAD(Legoobjectfactory03, 0, 8, 7)
+#include "mxmediapresenter.h"
+DECOMP_PAD(Legoobjectfactory04, 2, 1, 9)
+#include "mxvideopresenter.h"
+DECOMP_PAD(Legoobjectfactory05, 0, 0, 1)
+#include "legoanimpresenter.h"
 #include "legoworld.h"
+#include "legoactorpresenter.h"
+#include "legopathpresenter.h"
+DECOMP_PAD(Legoobjectfactory06, 0, 0, 8)
+#include "legomodelpresenter.h"
+DECOMP_PAD(Legoobjectfactory07, 0, 5, 0)
+#include "legotexturepresenter.h"
+#include "legophonemepresenter.h"
+#include "legoflctexturepresenter.h"
+#include "legopalettepresenter.h"
 #include "legoworldpresenter.h"
-#include "misc.h"
-#include "motorcycle.h"
-#include "mxcompositemediapresenter.h"
+#include "legocarbuildpresenter.h"
+DECOMP_PAD(Legoobjectfactory08, 1, 7, 0)
+#include "legopartpresenter.h"
+#include "legoactor.h"
+DECOMP_PAD(Legoobjectfactory09, 0, 3, 3)
+#include "act2genactor.h"
+DECOMP_PAD(Legoobjectfactory10, 2, 4, 5)
+#include "legoactioncontrolpresenter.h"
+DECOMP_PAD(Legoobjectfactory11, 0, 4, 1)
+#include "mxaudiopresenter.h"
+DECOMP_PAD(Legoobjectfactory12, 0, 5, 5)
+#include "mxsoundpresenter.h"
+DECOMP_PAD(Legoobjectfactory13, 1, 7, 5)
+#include "mxwavepresenter.h"
+#include "legoloadcachesoundpresenter.h"
+DECOMP_PAD(Legoobjectfactory14, 0, 8, 5)
+#include "lego3dwavepresenter.h"
+#include "legoracers.h"
+DECOMP_PAD(Legoobjectfactory15, 1, 1, 1)
+#include "jetskirace.h"
+#include "legometerpresenter.h"
+DECOMP_PAD(Legoobjectfactory16, 1, 3, 7)
+#include "carrace.h"
 #include "mxcontrolpresenter.h"
+#include "legocarbuild.h"
+#include "infocenter.h"
+DECOMP_PAD(Legoobjectfactory17, 0, 1, 1)
+#include "score.h"
+#include "registrationbook.h"
+#include "raceskel.h"
+#include "legoentitypresenter.h"
+#include "historybook.h"
+#include "elevatorbottom.h"
+#include "infocenterdoor.h"
+#include "hospital.h"
+#include "legoanimmmpresenter.h"
+#include "legoanimationmanager.h"
+#include "gasstation.h"
+#include "motorcycle.h"
+#include "isle.h"
+#include "police.h"
+DECOMP_PAD(Legoobjectfactory18, 0, 9, 6)
+#include "legoact2.h"
+#include "legoracespecial.h"
+#include "skateboard.h"
+#include "helicopter.h"
+#include "dunebuggy.h"
+DECOMP_PAD(Legoobjectfactory19, 0, 7, 7)
+#include "act2policestation.h"
+#include "act2brick.h"
+DECOMP_PAD(Legoobjectfactory20, 0, 0, 7)
+#include "act3.h"
+DECOMP_PAD(Legoobjectfactory21, 0, 6, 0)
+#include "doors.h"
+#include "misc.h"
+#include "racecar.h"
+#include "jetski.h"
+#include "bike.h"
+#include "ambulance.h"
+#include "towtrack.h"
+#include "act2actor.h"
+#include "act3actors.h"
+#include "bumpbouy.h"
+DECOMP_PAD(Legoobjectfactory22, 0, 6, 9)
 #include "pizza.h"
 #include "pizzeria.h"
-#include "police.h"
-#include "racecar.h"
-#include "raceskel.h"
-#include "registrationbook.h"
-#include "score.h"
-#include "skateboard.h"
-#include "towtrack.h"
+#include "buildingentity.h"
+DECOMP_PAD(Legoobjectfactory23, 0, 1, 8)
+#include "infocenterentity.h"
+DECOMP_PAD(Legoobjectfactory24, 0, 4, 2)
+#include "gasstationentity.h"
+DECOMP_PAD(Legoobjectfactory25, 0, 0, 7)
+#include "hospitalentity.h"
+DECOMP_PAD(Legoobjectfactory26, 1, 1, 5)
+#include "policeentity.h"
+DECOMP_PAD(Legoobjectfactory27, 1, 1, 0)
+#include "beachhouseentity.h"
+DECOMP_PAD(Legoobjectfactory28, 0, 5, 7)
+#include "racestandsentity.h"
+DECOMP_PAD(Legoobjectfactory29, 0, 0, 3)
+#include "jailentity.h"
+#include "caveentity.h"
+#include "jukeboxentity.h"
+#include "mxcompositemediapresenter.h"
+DECOMP_PAD(Legoobjectfactory30, 0, 1, 3)
+#include "jukebox.h"
+DECOMP_PAD(Legoobjectfactory31, 0, 0, 6)
 
 DECOMP_SIZE_ASSERT(LegoObjectFactory, 0x1c8)
 
@@ -526,3 +543,5 @@ void LegoObjectFactory::Destroy(MxCore* p_object)
 {
 	delete p_object;
 }
+
+DECOMP_PAD(LegoobjectfactoryEnd, 0, 9, 6)

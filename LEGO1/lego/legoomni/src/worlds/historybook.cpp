@@ -9,6 +9,9 @@
 #include "mxnotificationmanager.h"
 #include "mxstillpresenter.h"
 #include "mxtransitionmanager.h"
+#include "decomp_pad.h"
+
+DECOMP_PAD(Historybook, 0, 0, 6)
 
 #include <SDL3/SDL_log.h>
 
@@ -97,7 +100,13 @@ MxLong HistoryBook::Notify(MxParam& p_param)
 // FUNCTION: BETA10 0x1002b9b9
 void HistoryBook::ReadyWorld()
 {
-	undefined2 dummy1 = 0x90, dummy2 = 0x79, dummy3 = 0xc8, dummy4 = 0x17, dummy5 = 0x1b;
+	// BETA10 keeps these in the frame, which it does for constants
+	const MxS16 firstX = 0x90;
+	const MxS16 firstY = 0x79;
+	const MxS16 columnWidth = 0xc8;
+	const MxS16 letterWidth = 0x17;
+	const MxS16 rowHeight = 0x1b;
+
 #ifndef BETA10
 	LegoWorld::ReadyWorld();
 #endif
@@ -134,20 +143,22 @@ void HistoryBook::ReadyWorld()
 	MxU8 scoreColors[3] =
 		{0x76, 0x4c, 0x38}; // yellow - #FFB900, blue - #00548C, red - #CB1220, background - #CECECE, border - #74818B
 
-	MxS32 scoreY;
+	MxS32 scoreX;
+	LegoGameState::ScoreItem* score;
+	MxS32 scoreY = firstY;
 
-	for (i = 0, scoreY = 0x79; i < GameState()->m_history.GetCount(); i++, scoreY += 0x1b) {
-		LegoGameState::ScoreItem* score = GameState()->m_history.GetScore(i);
+	for (i = 0; i < GameState()->m_history.GetCount(); i++, scoreY += rowHeight) {
+		score = GameState()->m_history.GetScore(i);
 
 		m_scores[i] = scoreboxMaster->Clone();
 
-		MxS32 scoreX = 0x90;
+		scoreX = firstX;
 		if (i >= 10) {
 			if (i == 10) {
-				scoreY = 0x79;
+				scoreY = firstY;
 			}
 
-			scoreX = 0x158;
+			scoreX += columnWidth;
 		}
 
 		for (MxS32 scoreState = 0, scoreboxX = 1; scoreState < 5; scoreState++, scoreboxX += 5) {
@@ -157,20 +168,9 @@ void HistoryBook::ReadyWorld()
 
 				if (color > 0) {
 					for (MxS32 lax = 0; lax < 4; lax++) {
-#ifdef BETA10
-						memset(m_scores[i]->GetBitmapStart(scoreboxX, scoreboxY + lax), scoreColors[color - 1], 4);
-#else
-						if (m_scores[i]->GetAlphaMask() != NULL) {
-							// memset(NULL, scoreColors[color - 1], 4);
+						if (m_scores[i]->GetAlphaMask() == NULL) {
+							memset(m_scores[i]->GetBitmapStart(scoreboxX, scoreboxY + lax), scoreColors[color - 1], 4);
 						}
-						else {
-							memset(
-								m_scores[i]->GetBitmap()->GetStart(scoreboxX, lax + scoreboxY),
-								scoreColors[color - 1],
-								4
-							);
-						}
-#endif
 					}
 				}
 			}
@@ -181,9 +181,10 @@ void HistoryBook::ReadyWorld()
 		m_scores[i]->SetPosition(scoreX + 0xa1, scoreY);
 
 #ifdef BETA10
-		for (MxS16 j = 0; score->m_name.m_letters[j] != -1; j++, scoreX += 0x17)
+		for (MxS16 j = 0; score->m_name.m_letters[j] != -1; j++, scoreX += letterWidth)
 #else
-		for (MxS16 j = 0; j < (MxS16) sizeOfArray(m_name[0]) && score->m_name.m_letters[j] != -1; j++, scoreX += 0x17)
+		for (MxS16 j = 0; j < (MxS16) sizeOfArray(m_name[0]) && score->m_name.m_letters[j] != -1;
+			 j++, scoreX += letterWidth)
 #endif
 		{
 			m_name[i][j] = GetLetterPresenter(score->m_name.m_letters[j])->Clone();

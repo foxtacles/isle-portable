@@ -19,6 +19,9 @@
 #include "mxnotificationparam.h"
 #include "scripts.h"
 #include "viewmanager/viewmanager.h"
+#include "decomp_pad.h"
+
+DECOMP_PAD(Islepathactor, 0, 1, 5)
 
 using namespace Extensions;
 

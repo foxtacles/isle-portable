@@ -1,5 +1,4 @@
 #include "legotextureinfo.h"
-#include "realtime/matrix4d.inl.h"
 
 #include "extensions/textureloader.h"
 #include "legovideomanager.h"
@@ -8,6 +7,9 @@
 #include "misc/legotexture.h"
 #include "mxdirectx/mxdirect3d.h"
 #include "tgl/d3drm/tglimpl.h"
+#include "decomp_pad.h"
+
+DECOMP_PAD(Legotextureinfo, 0, 1, 9)
 
 DECOMP_SIZE_ASSERT(LegoTextureInfo, 0x10)
 

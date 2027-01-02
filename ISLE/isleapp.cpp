@@ -1,13 +1,12 @@
 #include "isleapp.h"
 
-#include "realtime/matrix4d.inl.h"
-#include "realtime/vectorlength.inl.h"
 #include "realtime/orientableroi.h"
 
 #include "legoanimationmanager.h"
 #include "3dmanager/lego3dmanager.h"
 #include "decomp.h"
 #include "legobuildingmanager.h"
+#include "legocharactermanager.h"
 #include "legogamestate.h"
 #include "legoinputmanager.h"
 #include "legomain.h"
@@ -41,6 +40,7 @@
 #include <extensions/multiplayer.h>
 #include <miniwin/miniwindevice.h>
 #include <time.h>
+#include "decomp_pad.h"
 
 DECOMP_SIZE_ASSERT(IsleApp, 0x8c)
 
@@ -723,3 +723,12 @@ void IsleApp::UpdateCursorScale(float p_scale)
 	SDL_DestroyCursor(oldBusy);
 	SDL_DestroyCursor(oldNo);
 }
+
+// The linker dropped this function because nothing calls it, so its name is a guess. That there was one like it shows
+// in retail: the runtime's code to delete an array of objects was linked in, though nothing left uses it.
+void DeleteApps(IsleApp* p_apps)
+{
+	delete[] p_apps;
+}
+
+DECOMP_PAD(IsleappEnd, 0, 0, 6)
